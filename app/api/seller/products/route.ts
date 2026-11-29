@@ -66,17 +66,17 @@ export async function GET(request: Request) {
       })
     ]);
 
-    return NextResponse.json({
+    return withCors(NextResponse.json({
       success: true,
       data: products,
       total,
       page,
       last_page: Math.ceil(total / limit) || 1
-    });
+    }), request);
 
   } catch (error) {
     console.error('Error fetching seller products:', error);
-    return NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 });
+    return withCors(NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 }), request);
   }
 }
 
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
   try {
     const shop = await getSellerShop();
     if (!shop) {
-      return NextResponse.json({ success: false, message: 'Unauthorized, or you do not have a shop yet.' }, { status: 403 });
+      return withCors(NextResponse.json({ success: false, message: 'Unauthorized, or you do not have a shop yet.' }, { status: 403 }), request);
     }
 
     const body = await request.json();
@@ -113,9 +113,9 @@ export async function POST(request: Request) {
       }
     });
 
-    return NextResponse.json({ success: true, message: 'Thêm sản phẩm thành công', data: product });
+    return withCors(NextResponse.json({ success: true, message: 'Thêm sản phẩm thành công', data: product }), request);
   } catch (error) {
     console.error('Error creating product:', error);
-    return NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 });
+    return withCors(NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 }), request);
   }
 }

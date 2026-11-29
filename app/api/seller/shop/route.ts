@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkUser } from '@/lib/auth';
+import { handleOptions, withCors } from '@/lib/cors';
 
 function slugify(text: string, p0?: { lower: boolean; locale: string; }) {
   return text.toString().toLowerCase()
@@ -32,11 +33,15 @@ async function getSellerUser() {
   return user;
 }
 
+export async function OPTIONS(request: Request) {
+  return handleOptions(request);
+}
+
 export async function GET(request: Request) {
   try {
     const user = await getSellerUser();
     if (!user) {
-      return NextResponse.json({ success: false, message: 'Unauthorized or not a Seller' }, { status: 403 });
+      return withCors(NextResponse.json({ success: false, message: 'Unauthorized or not a Seller' }, { status: 403 }), request);
     }
 
     const shop = await prisma.shop.findUnique({
@@ -48,13 +53,13 @@ export async function GET(request: Request) {
     });
 
     if (!shop) {
-      return NextResponse.json({ success: true, data: null, message: 'Chưa có cửa hàng' });
+      return withCors(NextResponse.json({ success: true, data: null, message: 'Chưa có cửa hàng' }), request);
     }
 
-    return NextResponse.json({ success: true, data: shop });
+    return withCors(NextResponse.json({ success: true, data: shop }), request);
   } catch (error) {
     console.error('Error fetching seller shop:', error);
-    return NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 });
+    return withCors(NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 }), request);
   }
 }
 
@@ -62,16 +67,13 @@ export async function POST(request: Request) {
   try {
     const user = await getSellerUser();
     if (!user) {
-      return NextResponse.json({ success: false, message: 'Unauthorized or not a Seller' }, { status: 403 });
+      return withCors(NextResponse.json({ success: false, message: 'Unauthorized or not a Seller' }, { status: 403 }), request);
     }
 
-    // Kiểm tra xem đã có cửa hàng chưa
-    const existingShop = await prisma.shop.findUnique({
-      where: { user_id: user.id }
-    });
+    const existingShop = await prisma.shop.findUnique({ where: { user_id: user.id } });
 
     if (existingShop) {
-      return NextResponse.json({ success: false, message: 'Cửa hàng đã tồn tại' }, { status: 400 });
+      return withCors(NextResponse.json({ success: false, message: 'Cửa hàng đã tồn tại' }, { status: 400 }), request);
     }
 
     const body = await request.json();
@@ -117,10 +119,10 @@ export async function POST(request: Request) {
       }
     });
 
-    return NextResponse.json({ success: true, message: 'Tạo cửa hàng thành công', data: shop });
+    return withCors(NextResponse.json({ success: true, message: 'Tạo cửa hàng thành công', data: shop }), request);
   } catch (error) {
     console.error('Error creating shop:', error);
-    return NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 });
+    return withCors(NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 }), request);
   }
 }
 
@@ -128,15 +130,13 @@ export async function PUT(request: Request) {
   try {
     const user = await getSellerUser();
     if (!user) {
-      return NextResponse.json({ success: false, message: 'Unauthorized or not a Seller' }, { status: 403 });
+      return withCors(NextResponse.json({ success: false, message: 'Unauthorized or not a Seller' }, { status: 403 }), request);
     }
 
-    const existingShop = await prisma.shop.findUnique({
-      where: { user_id: user.id }
-    });
+    const existingShop = await prisma.shop.findUnique({ where: { user_id: user.id } });
 
     if (!existingShop) {
-      return NextResponse.json({ success: false, message: 'Cửa hàng không tồn tại' }, { status: 404 });
+      return withCors(NextResponse.json({ success: false, message: 'Cửa hàng không tồn tại' }, { status: 404 }), request);
     }
 
     const body = await request.json();
