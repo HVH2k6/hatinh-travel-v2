@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 const ALLOWED_ORIGINS = [
   'https://dashboard.dulichhatinh.online',
   'https://dulichhatinh.online',
+  'https://www.dulichhatinh.online',
   'http://localhost:5173',
   'http://localhost:4173',
   'http://localhost:3001',
