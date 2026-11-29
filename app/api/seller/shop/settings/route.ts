@@ -33,7 +33,7 @@ export async function PATCH(request: Request) {
     updateData.updated_at = new Date();
 
     const updated = await prisma.shop.update({
-      where: { id: shop.id },
+      where: { id: shop!.id },
       data: updateData,
     });
 

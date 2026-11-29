@@ -31,9 +31,9 @@ export default async function SellerPoliciesPage({ params }: { params: Promise<{
   return (
     <SellerPoliciesClient
       initialData={{
-        delivery_policy: shop.delivery_policy || '',
-        return_policy: shop.return_policy || '',
-        zalo_link: shop.zalo_link || '',
+        delivery_policy: shop!.delivery_policy || '',
+        return_policy: shop!.return_policy || '',
+        zalo_link: shop!.zalo_link || '',
       }}
     />
   );

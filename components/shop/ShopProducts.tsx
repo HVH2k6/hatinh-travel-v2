@@ -5,7 +5,7 @@ import { useLocale } from 'next-intl';
 import { Search, SlidersHorizontal, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import ProductList from '../product/product-list';
+import ProductList from '@/models/product/product-list';
 import { IGetShopProductsResponse } from '@/interface/IProduct';
 
 interface ShopProductsProps {
@@ -122,7 +122,7 @@ export function ShopProducts({ shopSlug, initialProducts }: ShopProductsProps) {
       )}
 
       {/* Products Grid */}
-      {!loading && <ProductList products={products.data?.data || []} />}
+      {!loading && <ProductList productsResponse={products} />}
 
       {/* Pagination */}
       {products.data && products.data.last_page > 1 && (

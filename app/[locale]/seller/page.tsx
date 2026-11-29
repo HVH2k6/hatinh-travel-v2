@@ -88,12 +88,12 @@ export default async function SellerDashboardPage({ params }: { params: Promise<
       image: p.image,
       views: p.views || 0,
       price: Number(p.price),
-      isFeatured: p.is_featured,
+      isFeatured: p.is_featured ?? false,
     })),
     recentReviews: recentReviews.map((r) => ({
       id: r.id,
       rating: r.rating,
-      comment: r.comment,
+      comment: r.review_content,
       createdAt: r.created_at.toISOString(),
       user: {
         username: r.user?.username || 'Ẩn danh',

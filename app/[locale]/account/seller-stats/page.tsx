@@ -32,16 +32,18 @@ export default async function SellerStatsPage({ params }: { params: Promise<{ lo
     redirect({ href: '/market/register', locale });
   }
 
+  const shopId = shop!.id;
+
   // Load initial stats
   const [totalProducts, activeProducts, featuredProducts, totalProductViews] = await Promise.all([
-    prisma.product.count({ where: { shop_id: shop.id } }),
-    prisma.product.count({ where: { shop_id: shop.id, status: 'active' } }),
-    prisma.product.count({ where: { shop_id: shop.id, status: 'active', is_featured: true } }),
-    prisma.product.aggregate({ where: { shop_id: shop.id }, _sum: { views: true } }),
+    prisma.product.count({ where: { shop_id: shopId } }),
+    prisma.product.count({ where: { shop_id: shopId, status: 'active' } }),
+    prisma.product.count({ where: { shop_id: shopId, status: 'active', is_featured: true } }),
+    prisma.product.aggregate({ where: { shop_id: shopId }, _sum: { views: true } }),
   ]);
 
   const topViewedProducts = await prisma.product.findMany({
-    where: { shop_id: shop.id, status: 'active' },
+    where: { shop_id: shopId, status: 'active' },
     orderBy: { views: 'desc' },
     take: 5,
     include: { translations: { where: { language_code: locale } } },
@@ -50,7 +52,7 @@ export default async function SellerStatsPage({ params }: { params: Promise<{ lo
   const recentReviews = await prisma.review.findMany({
     where: {
       reviewable_type: { in: ['Shop', 'App\\Models\\Shop'] },
-      reviewable_id: shop.id,
+      reviewable_id: shopId,
       is_approved: true,
     },
     orderBy: { created_at: 'desc' },
@@ -62,11 +64,11 @@ export default async function SellerStatsPage({ params }: { params: Promise<{ lo
 
   const initialData = {
     shop: {
-      id: shop.id,
-      views: shop.views || 0,
-      rating: Number(shop.rating || 0),
-      total_reviews: shop.total_reviews || 0,
-      created_at: shop.created_at.toISOString(),
+      id: shopId,
+      views: shop!.views || 0,
+      rating: Number(shop!.rating || 0),
+      total_reviews: shop!.total_reviews || 0,
+      created_at: shop!.created_at.toISOString(),
     },
     products: {
       total: totalProducts,
@@ -84,7 +86,7 @@ export default async function SellerStatsPage({ params }: { params: Promise<{ lo
     recent_reviews: recentReviews.map((r) => ({
       id: r.id,
       rating: r.rating,
-      comment: r.comment,
+      comment: r.review_content,
       created_at: r.created_at.toISOString(),
       user: {
         username: r.user?.username || 'Ẩn danh',

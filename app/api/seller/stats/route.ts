@@ -87,7 +87,7 @@ export async function GET() {
         recent_reviews: recentReviews.map((r) => ({
           id: r.id,
           rating: r.rating,
-          comment: r.comment,
+          comment: r.review_content,
           created_at: r.created_at,
           user: {
             username: r.user?.username || 'Ẩn danh',

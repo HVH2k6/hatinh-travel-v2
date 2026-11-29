@@ -22,7 +22,7 @@ export async function PATCH(request: Request, context: Context) {
       select: { shop_id: true },
     });
 
-    if (!product || product.shop_id !== shop.id) {
+    if (!product || product.shop_id !== shop!.id) {
       return NextResponse.json({ success: false, message: 'Không tìm thấy sản phẩm' }, { status: 404 });
     }
 
@@ -64,7 +64,7 @@ export async function DELETE(request: Request, context: Context) {
       select: { shop_id: true },
     });
 
-    if (!product || product.shop_id !== shop.id) {
+    if (!product || product.shop_id !== shop!.id) {
       return NextResponse.json({ success: false, message: 'Không tìm thấy sản phẩm' }, { status: 404 });
     }
 

@@ -18,7 +18,7 @@ export default async function SellerSettingsPage({ params }: { params: Promise<{
   }
 
   const shopDetail = await prisma.shop.findUnique({
-    where: { id: shop.id },
+    where: { id: shop!.id },
     include: {
       translations: { where: { language_code: locale } },
       address: { include: { translations: { where: { language_code: locale } } } },
@@ -30,16 +30,16 @@ export default async function SellerSettingsPage({ params }: { params: Promise<{
   }
 
   const initialData = {
-    id: shopDetail.id,
-    name: shopDetail.translations[0]?.name || '',
-    description: shopDetail.translations[0]?.description || '',
-    phone_number: shopDetail.phone_number || '',
-    contact_email: shopDetail.contact_email || '',
-    zalo_link: shopDetail.zalo_link || '',
-    delivery_policy: shopDetail.delivery_policy || '',
-    return_policy: shopDetail.return_policy || '',
-    logo_url: shopDetail.logo_url || '',
-    cover_image_url: shopDetail.cover_image_url || '',
+    id: shopDetail!.id,
+    name: shopDetail!.translations[0]?.name || '',
+    description: shopDetail!.translations[0]?.description || '',
+    phone_number: shopDetail!.phone_number || '',
+    contact_email: shopDetail!.contact_email || '',
+    zalo_link: shopDetail!.zalo_link || '',
+    delivery_policy: shopDetail!.delivery_policy || '',
+    return_policy: shopDetail!.return_policy || '',
+    logo_url: shopDetail!.logo_url || '',
+    cover_image_url: shopDetail!.cover_image_url || '',
   };
 
   return <SellerSettingsClient initialData={initialData} />;
