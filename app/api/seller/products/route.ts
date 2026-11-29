@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkUser } from '@/lib/auth';
+import { handleOptions, withCors } from '@/lib/cors';
 
 function slugify(text: string) {
   return text.toString().toLowerCase()
@@ -29,6 +30,10 @@ async function getSellerShop() {
 
   if (!user || user.role?.name !== 'Seller' || !user.shop) return null;
   return user.shop;
+}
+
+export async function OPTIONS(request: Request) {
+  return handleOptions(request);
 }
 
 export async function GET(request: Request) {

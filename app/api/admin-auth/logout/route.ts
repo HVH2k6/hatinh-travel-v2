@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
+import { handleOptions, withCors } from "@/lib/cors";
 
-export async function POST() {
-  // Với Stateless auth (không dùng cookie Next.js), logout chỉ đơn giản là trả về thành công
-  // Client (React Dashboard) sẽ tự xóa token trong js-cookie và localStorage
-  return NextResponse.json({
+export async function OPTIONS(request: Request) {
+  return handleOptions(request);
+}
+
+export async function POST(request: Request) {
+  return withCors(NextResponse.json({
     success: true,
     message: "Đăng xuất thành công",
-  });
+  }), request);
 }
