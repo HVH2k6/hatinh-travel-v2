@@ -1,18 +1,24 @@
 import React from 'react';
+import { getTranslations } from 'next-intl/server';
 import { CulturalArtCard } from '@/components/cards/cultural-art-card';
+import { EmptyState } from '@/components/layout/empty-state';
 import { CulturalArt } from '@/interface/ICulturalArt';
 
 import prisma from '@/lib/prisma';
+import { getRatingMap } from '@/lib/reviews';
 
 interface CulturalArtDataProps {
   locale: string;
+  take?: number;
 }
 
-export default async function CulturalArtData({ locale }: CulturalArtDataProps) {
+export default async function CulturalArtData({ locale, take = 8 }: CulturalArtDataProps) {
+  const t = await getTranslations('common');
+
   try {
     const dbArts = await prisma.cultural_Art.findMany({
       where: { is_active: true },
-      take: 8,
+      take,
       orderBy: { views: 'desc' },
       include: {
         translations: true,
@@ -28,6 +34,7 @@ export default async function CulturalArtData({ locale }: CulturalArtDataProps) 
       }
     });
 
+    const ratings = await getRatingMap('cultural-art', dbArts.map((a) => a.id));
     const data: CulturalArt[] = dbArts.map(art => {
       const translation = art.translations.find(t => t.language_code === locale) || art.translations.find(t => t.language_code === 'vi') || art.translations[0];
       const catTrans = art.category?.translations.find(t => t.language_code === locale) || art.category?.translations.find(t => t.language_code === 'vi');
@@ -51,19 +58,16 @@ export default async function CulturalArtData({ locale }: CulturalArtDataProps) 
           map_url: art.address?.map_url || null,
         },
         created_at: art.created_at ? art.created_at.toISOString() : null,
+        rating: ratings.get(art.id),
       };
     });
 
     if (data.length === 0) {
-      return (
-        <p className='text-sm text-slate-400 font-medium py-4 text-center'>
-          Không có thông tin văn hóa nghệ thuật nào hiển thị.
-        </p>
-      );
+      return <EmptyState title={t('empty')} />;
     }
 
     return (
-      <div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6'>
+      <div className='grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
         {data.map((item: CulturalArt) => (
           <CulturalArtCard key={item.id} item={item} />
         ))}
@@ -72,9 +76,9 @@ export default async function CulturalArtData({ locale }: CulturalArtDataProps) 
   } catch (error) {
     console.error('Lỗi lấy dữ liệu văn hóa nghệ thuật:', error);
     return (
-      <div className='p-4 border border-red-100 bg-red-50 text-red-600 rounded-xl text-sm font-bold'>
-        Lỗi kết nối dữ liệu văn hóa nghệ thuật.
-      </div>
+      <p role='alert' className='rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700'>
+        {t('load_error')}
+      </p>
     );
   }
 }

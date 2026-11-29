@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
 import {
   MapPin,
   ArrowLeft,
@@ -27,6 +28,7 @@ import {
 import { CulturalArt } from '@/interface/ICulturalArt';
 import { useSlugStore } from '@/store/use-slug-store';
 import ReviewSection from '@/components/review/review-section';
+import { SaveButton } from '@/components/favorites/save-button';
 
 interface CulturalArtDetailViewProps {
   item: CulturalArt;
@@ -60,7 +62,7 @@ export function CulturalArtDetailView({ item }: CulturalArtDetailViewProps) {
         const cleanSlug = encodeURIComponent(item.slug);
 
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_URL}/cultural-arts/${cleanSlug}/view`,
+          `/api/cultural-arts/${cleanSlug}/view`,
           {
             method: 'POST',
             headers: {
@@ -108,13 +110,16 @@ export function CulturalArtDetailView({ item }: CulturalArtDetailViewProps) {
     <div className='min-h-screen bg-slate-50/50 pb-16 font-sans'>
       {/* 1. HERO BANNER */}
       <div className='relative h-[40vh] md:h-[55vh] w-full bg-slate-950'>
-        <img
+        <Image
           src={
             item.image ||
             'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200'
           }
           alt={item.name}
-          className='w-full h-full object-cover opacity-75 object-center'
+          fill
+          priority
+          sizes='100vw'
+          className='object-cover opacity-75 object-center'
         />
         <div className='absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent' />
 
@@ -145,9 +150,12 @@ export function CulturalArtDetailView({ item }: CulturalArtDetailViewProps) {
               </div>
             </div>
 
-            <h1 className='text-2xl md:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight uppercase max-w-4xl'>
-              {item.name}
-            </h1>
+            <div className='flex items-end justify-between gap-4'>
+              <h1 className='text-2xl md:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight uppercase max-w-4xl'>
+                {item.name}
+              </h1>
+              <SaveButton type='culture' id={item.id} variant='overlay' className='shrink-0' />
+            </div>
           </div>
         </div>
       </div>
@@ -168,10 +176,12 @@ export function CulturalArtDetailView({ item }: CulturalArtDetailViewProps) {
                     {albumImages.map((imgUrl, index) => (
                       <DialogTrigger asChild key={index}>
                         <div className='group relative aspect-square rounded-2xl overflow-hidden cursor-pointer border border-slate-100 bg-slate-50'>
-                          <img
+                          <Image
                             src={imgUrl}
-                            alt={`Gallery ${index}`}
-                            className='w-full h-full object-cover transition duration-300 group-hover:scale-105'
+                            alt={`${item.name} – ${index + 1}`}
+                            fill
+                            sizes='(min-width: 1024px) 200px, 33vw'
+                            className='object-cover transition duration-300 group-hover:scale-105'
                           />
                           <div className='absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center'>
                             <Maximize2 className='text-white h-5 w-5 drop-shadow-sm' />
@@ -194,10 +204,13 @@ export function CulturalArtDetailView({ item }: CulturalArtDetailViewProps) {
                               className='flex justify-center items-center'
                             >
                               <div className='relative h-full max-h-[85vh] flex items-center justify-center rounded-xl overflow-hidden'>
-                                <img
+                                <Image
                                   src={imgUrl}
-                                  alt={`View ${index}`}
-                                  className='object-contain max-w-full max-h-[85vh] select-none'
+                                  alt={`${item.name} – ${index + 1}`}
+                                  width={1600}
+                                  height={1200}
+                                  sizes='90vw'
+                                  className='object-contain max-w-full max-h-[85vh] w-auto h-auto select-none'
                                 />
                               </div>
                             </CarouselItem>

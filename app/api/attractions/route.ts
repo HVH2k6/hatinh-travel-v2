@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { checkAdmin } from "@/lib/auth";
+import { adminAttractionInclude, applyAttractionExtras, parseAttractionExtras } from "@/lib/admin/attraction-extras";
 
 export async function GET(request: Request) {
   try {
@@ -100,6 +101,15 @@ export async function POST(request: Request) {
       );
     }
 
+    // Trường mới của Phase 3 (toạ độ, trạng thái, tiện ích, giá vé…)
+    const extras = parseAttractionExtras(body);
+    if (!extras.success) {
+      return NextResponse.json(
+        { success: false, message: "Dữ liệu không hợp lệ.", errors: extras.error.flatten().fieldErrors },
+        { status: 400 }
+      );
+    }
+
     const newAttraction = await prisma.$transaction(async (tx: any) => {
       // 1. Tạo Address
       const address = await tx.address.create({
@@ -164,14 +174,11 @@ export async function POST(request: Request) {
         });
       }
 
+      await applyAttractionExtras(tx, attraction.id, address.id, extras.data);
+
       return await tx.tourist_Attraction.findUnique({
         where: { id: attraction.id },
-        include: { 
-          translations: true,
-          address: {
-            include: { translations: true }
-          }
-        },
+        include: adminAttractionInclude,
       });
     });
 

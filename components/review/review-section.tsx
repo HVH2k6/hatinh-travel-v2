@@ -1,54 +1,70 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { MessageSquare, Star } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ImageIcon, MessageSquare } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { IReview } from '@/interface/IReview';
+import { IRatingSummary, IReview } from '@/interface/IReview';
+import { usePathname, useRouter } from '@/i18n/navigation';
+import { useAuth } from '@/providers/auth-provider';
+import { cn } from '@/lib/utils';
 import ReviewForm from './review-form';
 import ReviewItem from './review-item';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/providers/auth-provider';
+import { RatingStars } from './rating-stars';
 
 interface ReviewSectionProps {
   type: 'product' | 'shop' | 'location' | 'local-specialty' | 'cultural-art';
   id: string;
 }
 
-export default function ReviewSection({ type, id }: ReviewSectionProps) {
-  const router = useRouter();
-  const currentLang = useLocale();
-  const { user } = useAuth();
-  const [reviews, setReviews] = useState<IReview[]>([]);
-  const [activeRatingFilter, setActiveRatingFilter] = useState<number | null>(null);
+type Filter = { rating: number | null; hasImage: boolean; sort: 'newest' | 'helpful' };
 
+const chip = (active: boolean) =>
+  cn(
+    'flex h-9 items-center gap-1 rounded-md border px-3 text-sm font-medium transition-colors',
+    active ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+  );
+
+export default function ReviewSection({ type, id }: ReviewSectionProps) {
+  const t = useTranslations('reviews');
+  const locale = useLocale();
+  const router = useRouter();
+  const pathname = usePathname();
+  const { user } = useAuth();
+
+  const [reviews, setReviews] = useState<IReview[]>([]);
+  const [summary, setSummary] = useState<IRatingSummary | null>(null);
+  const [filter, setFilter] = useState<Filter>({ rating: null, hasImage: false, sort: 'newest' });
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingReview, setEditingReview] = useState<IReview | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  // Hàm fetch danh sách review từ API route ẩn
+  const fetchSummary = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/reviews/summary?type=${type}&id=${id}`);
+      const json = await res.json();
+      if (json.success) setSummary(json.data);
+    } catch {}
+  }, [type, id]);
+
   const fetchReviewsList = useCallback(
-    async (page: number, ratingFilter: number | null) => {
+    async (page: number, f: Filter) => {
       setLoading(true);
       try {
-        let url = `/api/reviews?type=${type}&id=${id}&page=${page}&limit=10`;
-        if (ratingFilter !== null) {
-          url += `&rating=${ratingFilter}`;
-        }
-
-        const res = await fetch(url, {
-          headers: { 'Accept-Language': currentLang },
-        });
+        const params = new URLSearchParams({ type, id, page: String(page), limit: '10', sort: f.sort });
+        if (f.rating !== null) params.set('rating', String(f.rating));
+        if (f.hasImage) params.set('has_image', '1');
+        const res = await fetch(`/api/reviews?${params}`, { headers: { 'Accept-Language': locale } });
         const json = await res.json();
-
         if (json.success && json.data) {
-          setReviews((prevReviews) =>
-            page === 1 ? json.data.data : [...prevReviews, ...json.data.data]
-          );
+          setReviews((prev) => (page === 1 ? json.data.data : [...prev, ...json.data.data]));
           setCurrentPage(json.data.current_page);
           setLastPage(json.data.last_page);
+          setTotal(json.data.total);
         }
       } catch (err) {
         console.error('Lỗi lấy danh sách review:', err);
@@ -56,75 +72,97 @@ export default function ReviewSection({ type, id }: ReviewSectionProps) {
         setLoading(false);
       }
     },
-    [type, id, currentLang],
+    [type, id, locale],
   );
 
-  // Khởi chạy khi mount hoặc thay đổi bộ lọc sao
   useEffect(() => {
-    fetchReviewsList(1, activeRatingFilter);
-  }, [activeRatingFilter, fetchReviewsList]);
+    fetchSummary();
+  }, [fetchSummary]);
 
-  const handleDeleteSuccess = (id: string) => {
-    setReviews((prev) => prev.filter((item) => item.id !== id));
-  };
+  useEffect(() => {
+    fetchReviewsList(1, filter);
+  }, [filter, fetchReviewsList]);
 
-  // Xử lý khi Gửi mới HOẶC Cập nhật thành công
-  const handleReviewSuccess = (responseData: any) => {
-    if (editingReview) {
-      // TRƯỜNG HỢP: Vừa SỬA xong -> Cập nhật lại bài đó trong mảng state
-      setReviews((prev) =>
-        prev.map((item) =>
-          item.id === editingReview.id
-            ? {
-                ...item,
-                rating: responseData.rating,
-                review_content: responseData.review_content,
-                list_image: responseData.list_image || [],
-              }
-            : item,
-        ),
-      );
-      setEditingReview(null);
-      setShowForm(false);
-    } else {
-      fetchReviewsList(1, activeRatingFilter);
-      setShowForm(false);
+  const openForm = () => {
+    if (!user) {
+      router.push(`/auth/login?next=${encodeURIComponent(pathname)}`);
+      return;
     }
+    setNotice(null);
+    // Đã có đánh giá → mở chế độ sửa thay vì viết mới
+    const mine = reviews.find((r) => r.user.id === user.id);
+    setEditingReview(mine ?? null);
+    setShowForm(true);
   };
 
-  const handleFilterClick = (rating: number | null) => {
-    setActiveRatingFilter(rating);
+  const handleReviewSuccess = () => {
+    setShowForm(false);
+    setEditingReview(null);
+    setNotice(null);
+    fetchSummary();
+    fetchReviewsList(1, filter);
   };
+
+  const handleDeleteSuccess = (reviewId: string) => {
+    setReviews((prev) => prev.filter((item) => item.id !== reviewId));
+    fetchSummary();
+  };
+
+  const maxBar = summary ? Math.max(1, ...Object.values(summary.distribution)) : 1;
 
   return (
-    <div className='space-y-6'>
-      {/* Thanh công cụ Header bộ lọc */}
-      <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4'>
-        <div className='flex items-center gap-2'>
-          <MessageSquare className='w-5 h-5 text-orange-600' />
-          <h3 className='text-xl font-black text-slate-900 tracking-tight'>
-            Đánh giá từ cộng đồng
-          </h3>
-        </div>
-
-        <Button
-          onClick={() => {
-            setShowForm(!showForm);
-            if (showForm) setEditingReview(null); // Đóng form thì reset trạng thái sửa
-          }}
-          className='bg-slate-900 hover:bg-orange-600 text-white font-bold rounded-xl text-sm shadow-sm px-5 self-start sm:self-auto'
-        >
-          {showForm ? 'Đóng khung viết' : 'Viết đánh giá'}
-        </Button>
+    <section aria-labelledby="reviews-heading" className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="reviews-heading" className="flex items-center gap-2 text-xl font-semibold text-slate-900">
+          <MessageSquare className="size-5 text-orange-700" aria-hidden="true" />
+          {t('title')}
+          {summary && summary.count > 0 && <span className="text-base font-normal text-slate-500">({summary.count})</span>}
+        </h2>
+        {!showForm && <Button onClick={openForm}>{t('write')}</Button>}
       </div>
 
-      {/* Hiển thị Form nếu bấm mở */}
+      {/* Tóm tắt điểm */}
+      {summary && summary.count > 0 && (
+        <div className="grid gap-6 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-[auto_1fr] sm:items-center">
+          <div className="flex flex-col items-center gap-1 sm:px-4">
+            <span className="text-4xl font-semibold text-slate-900">{summary.avg.toFixed(1)}</span>
+            <RatingStars value={summary.avg} size="md" />
+            <span className="text-sm text-slate-500">{t('count', { count: summary.count })}</span>
+          </div>
+          <ul className="flex flex-col gap-1.5">
+            {([5, 4, 3, 2, 1] as const).map((star) => (
+              <li key={star}>
+                <button
+                  type="button"
+                  onClick={() => setFilter((f) => ({ ...f, rating: f.rating === star ? null : star }))}
+                  className="flex w-full items-center gap-3 rounded text-sm text-slate-600 hover:text-slate-900"
+                  aria-label={t('filter_star_label', { star, count: summary.distribution[star] })}
+                >
+                  <span className="w-3 text-right">{star}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                    <span
+                      className="block h-full rounded-full bg-amber-500"
+                      style={{ width: `${(summary.distribution[star] / maxBar) * 100}%` }}
+                    />
+                  </span>
+                  <span className="w-8 text-right tabular-nums">{summary.distribution[star]}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {showForm && (
         <ReviewForm
           type={type}
           id={id}
-          editData={editingReview} // ✅ FIX QUAN TRỌNG: Phải truyền prop này để form nhận data cũ khi sửa
+          editData={editingReview}
           onSuccess={handleReviewSuccess}
+          onAlreadyReviewed={() => {
+            setShowForm(false);
+            setNotice(t('already_reviewed'));
+          }}
           onCancel={() => {
             setShowForm(false);
             setEditingReview(null);
@@ -132,71 +170,79 @@ export default function ReviewSection({ type, id }: ReviewSectionProps) {
         />
       )}
 
-      {/* Hệ thống các Tab bộ lọc số sao */}
-      <div className='flex flex-wrap items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200/40 w-fit'>
-        <button
-          onClick={() => handleFilterClick(null)}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            activeRatingFilter === null
-              ? 'bg-white text-slate-950 shadow-xs'
-              : 'text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          Tất cả
+      {notice && (
+        <p role="status" className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {notice}
+        </p>
+      )}
+
+      {/* Bộ lọc */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={chip(filter.rating === null && !filter.hasImage)} onClick={() => setFilter((f) => ({ ...f, rating: null, hasImage: false }))}>
+          {t('all')}
         </button>
         {[5, 4, 3, 2, 1].map((star) => (
           <button
             key={star}
-            onClick={() => handleFilterClick(star)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
-              activeRatingFilter === star
-                ? 'bg-white text-slate-950 shadow-xs'
-                : 'text-slate-500 hover:text-slate-800'
-            }`}
+            type="button"
+            aria-pressed={filter.rating === star}
+            className={chip(filter.rating === star)}
+            onClick={() => setFilter((f) => ({ ...f, rating: f.rating === star ? null : star }))}
           >
-            <span>{star}</span>
-            <Star className='w-3 h-3 fill-amber-500 text-amber-500' />
+            {t('stars', { star })}
           </button>
         ))}
+        <button
+          type="button"
+          aria-pressed={filter.hasImage}
+          className={chip(filter.hasImage)}
+          onClick={() => setFilter((f) => ({ ...f, hasImage: !f.hasImage }))}
+        >
+          <ImageIcon className="size-4" aria-hidden="true" />
+          {t('with_photos')}
+        </button>
+        <label className="ml-auto flex items-center gap-2 text-sm text-slate-600">
+          <span className="sr-only sm:not-sr-only">{t('sort_label')}</span>
+          <select
+            value={filter.sort}
+            onChange={(e) => setFilter((f) => ({ ...f, sort: e.target.value as Filter['sort'] }))}
+            className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm text-slate-900"
+          >
+            <option value="newest">{t('sort_newest')}</option>
+            <option value="helpful">{t('sort_helpful')}</option>
+          </select>
+        </label>
       </div>
 
-      {/* Danh sách bài Review */}
-      <div className='space-y-4'>
+      {/* Danh sách */}
+      <div className="flex flex-col gap-4">
         {reviews.map((review) => (
-          <div 
+          <ReviewItem
             key={review.id}
-            // ✅ ĐỔI UI TẠI ĐÂY: Nếu bài viết được ghim (pin === true), 
-            // thêm viền vàng hổ phách bao bọc lớp div ngoài cùng để tăng tính nhận diện
-            className={review.pin ? 'rounded-2xl border border-amber-200 shadow-xs bg-amber-50/10' : ''}
-          >
-            <ReviewItem
-              review={review}
-              currentUserId={user?.id}
-              onDeleteSuccess={handleDeleteSuccess}
-              onUpdateClick={(rev) => {
-                setEditingReview(rev);
-                setShowForm(true);
-                // Cuộn mượt lên vị trí form chỉnh sửa
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
-          </div>
+            review={review}
+            currentUserId={user?.id}
+            onDeleteSuccess={handleDeleteSuccess}
+            onUpdateClick={(rev) => {
+              setEditingReview(rev);
+              setShowForm(true);
+              document.getElementById('reviews-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          />
         ))}
+        {!loading && reviews.length === 0 && (
+          <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+            {filter.rating !== null || filter.hasImage ? t('empty_filtered') : t('empty')}
+          </p>
+        )}
       </div>
 
-      {/* Nút Xem thêm (Load More) */}
       {currentPage < lastPage && (
-        <div className='flex justify-center pt-4'>
-          <Button
-            variant='outline'
-            onClick={() => fetchReviewsList(currentPage + 1, activeRatingFilter)}
-            disabled={loading}
-            className='rounded-xl border-slate-200 text-slate-700 font-bold px-8'
-          >
-            {loading ? 'Đang tải...' : 'Xem thêm đánh giá'}
+        <div className="flex justify-center">
+          <Button variant="outline" onClick={() => fetchReviewsList(currentPage + 1, filter)} disabled={loading}>
+            {loading ? t('loading') : t('load_more', { count: total - reviews.length })}
           </Button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

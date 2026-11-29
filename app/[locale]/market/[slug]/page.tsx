@@ -7,33 +7,35 @@ import { IGetShopDetailResponse } from '@/interface/IShop';
 import { IGetShopProductsResponse } from '@/interface/IProduct';
 import ShopDetailClient from '@/models/market/shop-detail';
 import { Metadata } from 'next';
+import { cache } from 'react';
+import { getTranslations } from 'next-intl/server';
+import { JsonLd } from '@/components/seo/json-ld';
+import { aggregateRatingLd, absoluteImage, breadcrumbLd, buildMetadata, localizedUrl, toPlainText } from '@/lib/seo';
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const { slug } = await params;
-  const locale = await getLocale();
-  const shopRes = await fetchShopDetail(slug, locale);
-  
-  if (!shopRes || !shopRes.success || !shopRes.data) {
-    return {
-      title: 'Shop Not Found',
-    };
-  }
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const shopRes = await fetchShopDetail(decodeURIComponent(slug), locale);
+  if (!shopRes?.success || !shopRes.data) return { title: 'Not found', robots: { index: false } };
 
   const shop = shopRes.data;
-  return {
-    title: `${shop.name} | Hà Tĩnh Travel`,
-    description: shop.description || (locale === 'en' ? 'Discover shops in Ha Tinh' : 'Khám phá cửa hàng tại Hà Tĩnh'),
-    openGraph: {
-      title: shop.name,
-      description: shop.description || (locale === 'en' ? 'Discover shops in Ha Tinh' : 'Khám phá cửa hàng tại Hà Tĩnh'),
-      images: shop.logo_url ? [{ url: shop.logo_url }] : [],
-    }
-  };
+  return buildMetadata({
+    locale,
+    paths: pathsFor(shop.slugs, shop.slug),
+    canonicalPath: `/market/${shop.slug}`,
+    title: shop.name,
+    description: toPlainText(shop.description) || (locale === 'vi' ? 'Khám phá cửa hàng đặc sản tại Hà Tĩnh' : 'Discover specialty shops in Ha Tinh'),
+    image: shop.logo_url || shop.cover_image_url,
+  });
 }
+
+const pathsFor = (slugs: Record<string, string> | undefined, own: string) =>
+  slugs && Object.keys(slugs).length
+    ? Object.fromEntries(Object.entries(slugs).map(([code, s]) => [code, `/market/${s}`]))
+    : `/market/${own}`;
 
 import prisma from '@/lib/prisma';
 
-async function fetchShopDetail(slug: string, locale: string): Promise<any | null> {
+const fetchShopDetail = cache(async function (slug: string, locale: string): Promise<any | null> {
   const shop = await prisma.shop.findFirst({
     where: {
       translations: { some: { slug: slug } },
@@ -72,10 +74,14 @@ async function fetchShopDetail(slug: string, locale: string): Promise<any | null
     data: {
       id: shop.id,
       slug: trans?.slug || '',
+      slugs: Object.fromEntries(shop.translations.map((t: any) => [t.language_code, t.slug])),
       name: trans?.name || 'N/A',
       description: trans?.description || '',
       phone_number: shop.phone_number || '',
       contact_email: shop.contact_email || '',
+      zalo_link: shop.zalo_link || null,
+      delivery_policy: shop.delivery_policy || null,
+      return_policy: shop.return_policy || null,
       logo_url: shop.logo_url,
       cover_image_url: shop.cover_image_url,
       rating: reviewStats._avg.rating || 0,
@@ -89,7 +95,7 @@ async function fetchShopDetail(slug: string, locale: string): Promise<any | null
       created_at: shop.created_at,
     }
   };
-}
+});
 
 async function fetchShopProducts(shopId: string, locale: string): Promise<any | null> {
   const limit = 8;
@@ -135,22 +141,55 @@ async function fetchShopProducts(shopId: string, locale: string): Promise<any | 
   };
 }
 
-export default async function ShopDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const locale = await getLocale();
+export default async function ShopDetailPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
+  const { locale, slug } = await params;
 
-  // Bắt đầu lấy dữ liệu shop trước
-  const shopRes = await fetchShopDetail(slug, locale);
+  const shopRes = await fetchShopDetail(decodeURIComponent(slug), locale);
   if (!shopRes || !shopRes.success || !shopRes.data) return notFound();
 
-  // Có ID của shop rồi thì kéo nốt đống sản phẩm về
-  const productsRes = await fetchShopProducts(shopRes.data.id, locale);
+  const [productsRes, t] = await Promise.all([
+    fetchShopProducts(shopRes.data.id, locale),
+    getTranslations({ locale, namespace: 'nav' }),
+  ]);
+
+  const shop = shopRes.data;
+  const ownPath = `/market/${shop.slug}`;
+  const shopLd = {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    name: shop.name,
+    description: toPlainText(shop.description, 300),
+    image: absoluteImage(shop.logo_url || shop.cover_image_url),
+    url: localizedUrl(locale, ownPath),
+    telephone: shop.phone_number,
+    email: shop.contact_email,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: shop.location?.address_detail,
+      addressLocality: shop.location?.ward_name,
+      addressRegion: 'Hà Tĩnh',
+      addressCountry: 'VN',
+    },
+    aggregateRating: aggregateRatingLd({ avg: Math.round(Number(shop.rating) * 10) / 10, count: shop.total_reviews }),
+  };
 
   return (
-    <ShopDetailClient
-      shop={shopRes.data}
-      // Truyền cục response sản phẩm xuống Client Component
-      productsResponse={productsRes || { success: false, message: '', data: { data: [] } } as any}
-    />
+    <>
+      <JsonLd
+        data={[
+          shopLd,
+          breadcrumbLd(locale, [
+            { name: t('home'), path: '/' },
+            { name: t('market'), path: '/market' },
+            { name: shop.name, path: ownPath },
+          ]),
+        ]}
+      />
+      <ShopDetailClient
+        shop={shop}
+        // Truyền cục response sản phẩm xuống Client Component
+        productsResponse={productsRes || { success: false, message: '', data: { data: [] } } as any}
+      />
+    </>
   );
 }

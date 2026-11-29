@@ -1,27 +1,14 @@
 'use client';
 
-import {
-  Search,
-  Menu,
-  Settings,
-  LogOut,
-  User,
-  HistoryIcon,
-} from 'lucide-react';
-import { LanguageCombobox } from '../language/select-language';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
+import { ChevronDown, Heart, HistoryIcon, LogOut, Menu, Search, UserRound } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
-// Import từ next-intl
-import { useTranslations, useLocale } from 'next-intl';
-// Import từ file navigation cấu hình next-intl của bạn
 import { Link, usePathname } from '@/i18n/navigation';
 import { useAuth } from '@/providers/auth-provider';
+import { cn } from '@/lib/utils';
+import { Logo } from '@/components/brand/logo';
+import { LanguageCombobox } from '../language/select-language';
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,202 +19,209 @@ import {
 import { Button } from '../ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 
+const navLinkClass =
+  'flex h-10 items-center gap-1 whitespace-nowrap rounded-md px-3 text-[15px] font-medium transition-colors hover:bg-slate-100 hover:text-slate-900';
+
 export function SiteHeader() {
   const pathname = usePathname();
-  const currentLocale = useLocale();
   const { user, isLoading, logout } = useAuth();
-  // Gọi hook trỏ vào nhánh "header" trong file JSON dịch
   const t = useTranslations('header');
-  const tHome = useTranslations('home.title');
+  const tn = useTranslations('nav');
+  const ta = useTranslations('account');
 
-  // Định nghĩa các link điều hướng
-  const navItems = [
-    { label: t('home'), href: '/' },
-    { label: t('market'), href: '/market' },
-    // { label: tHome('cultural_art'), href: '/cultural-arts' },
-    // { label: tHome('local_specialty'), href: '/local-specialty' },
-    { label: t('blog'), href: '/blog' },
+  // Header gọn: chỉ 3 liên kết chính, phần còn lại gom vào "Khám phá" (không trùng lặp)
+  const exploreItems = [
+    { href: '/tourist-attractions', label: tn('attractions'), desc: tn('attractions_desc') },
+    { href: '/services', label: tn('services'), desc: tn('services_desc') },
+    { href: '/local-specialty', label: tn('specialties'), desc: tn('specialties_desc') },
+    { href: '/market', label: tn('market'), desc: tn('market_desc') },
+    { href: '/cultural-arts', label: tn('culture'), desc: tn('culture_desc') },
+    { href: '/exhibits', label: tn('exhibits'), desc: tn('exhibits_desc') },
+    { href: '/ban-do', label: tn('map'), desc: tn('map_desc') },
+    { href: '/thong-tin-thuc-te', label: tn('practical'), desc: tn('practical_desc') },
+  ];
+  const links = [
+    { href: '/community', label: tn('community') },
+    { href: '/guides', label: tn('tour_guides') },
+    { href: '/itinerary', label: tn('itinerary') },
+    { href: '/events', label: tn('events') },
   ];
 
+  const isActive = (href: string) => pathname === href || pathname?.startsWith(`${href}/`);
+  const exploreActive = exploreItems.some((item) => isActive(item.href));
+
   return (
-    <header className='sticky top-0 z-50 w-full border-b bg-white shadow-sm'>
-      <div className='container mx-auto px-4 lg:px-8'>
-        <div className='flex h-20 items-center justify-between'>
-          {/* Logo Section */}
-          <Link href='/' className='flex items-center gap-2'>
-            <div className='flex items-center justify-center w-10 h-10 rounded-full border-[3px] border-orange-500 relative'>
-              <div className='absolute w-6 h-6 border-[2px] border-slate-800 rounded-full -ml-1'></div>
-            </div>
-            <span className='text-xl font-extrabold tracking-widest text-slate-800 uppercase'>
-              Travel<span className='text-slate-500 font-medium'>Tour</span>
-            </span>
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200 bg-white/95 backdrop-blur supports-backdrop-filter:bg-white/80">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 sm:px-6">
+        <Link href="/" aria-label="Hà Tĩnh Travel" className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-700/40">
+          <Logo />
+        </Link>
+
+        {/* Desktop navigation */}
+        <nav aria-label={tn('main_navigation')} className="hidden items-center gap-0.5 lg:flex">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(navLinkClass, exploreActive ? 'bg-slate-100 text-slate-900' : 'text-slate-600')}
+              >
+                {tn('explore')}
+                <ChevronDown className="size-3.5" aria-hidden="true" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-72 p-1.5">
+              {exploreItems.map((item) => (
+                <DropdownMenuItem key={item.href} asChild className="cursor-pointer rounded-md p-2.5">
+                  <Link href={item.href} className="flex flex-col items-start gap-0.5">
+                    <span className="text-sm font-semibold text-slate-900">{item.label}</span>
+                    <span className="text-xs text-slate-500">{item.desc}</span>
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {links.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              className={cn(navLinkClass, isActive(item.href) ? 'bg-slate-100 text-slate-900' : 'text-slate-600')}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="ml-auto flex items-center gap-2">
+          <Link
+            href="/search"
+            aria-label={tn('search')}
+            className="flex size-10 items-center justify-center rounded-md border border-slate-200 text-slate-700 transition-colors hover:bg-slate-50"
+          >
+            <Search className="size-[18px]" aria-hidden="true" />
           </Link>
 
-          {/* Navigation & Actions */}
-          <div className='flex items-center gap-4 lg:gap-6'>
-            {/* Desktop Navigation */}
-            <nav className='hidden lg:flex items-center gap-8'>
-              {navItems.map((item) => {
-                const isActive =
-                  pathname === item.href ||
-                  (item.href !== '/' && pathname?.startsWith(item.href));
+          <div className="hidden lg:block">
+            <LanguageCombobox compact />
+          </div>
 
-                return (
-                  // chỉnh màu , kích thước chữ, thêm dấu gạch dưới khi active
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`relative py-7 text-[13px] font-bold tracking-wider transition-colors hover:text-slate-900 ${isActive ? 'text-slate-900' : 'text-slate-500'
-                      }`}
-                  >
-                    {item.label}
-                    {isActive && (
-                      <span className='absolute bottom-0 left-0 h-[3px] w-full bg-slate-300'></span>
-                    )}
+          {isLoading ? (
+            <div className="size-9 animate-pulse rounded-full bg-slate-200" />
+          ) : user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" aria-label={tn('account')} className="relative size-10 rounded-full p-0">
+                  <Avatar className="size-9 border border-slate-200">
+                    {/* no-referrer: ảnh Google (googleusercontent) có thể chặn khi gửi kèm Referer */}
+                    <AvatarImage src={user.avatar || ''} alt="" referrerPolicy="no-referrer" />
+                    <AvatarFallback className="bg-slate-100 text-xs font-semibold text-slate-700">
+                      {user.username?.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {user.username && (
+                  <div className="truncate px-2 py-1.5 text-sm font-semibold text-slate-900">{user.username}</div>
+                )}
+                <DropdownMenuItem asChild className="cursor-pointer">
+                  <Link href="/account" className="flex items-center gap-2">
+                    <UserRound className="size-4" aria-hidden="true" />
+                    {ta('nav_profile')}
                   </Link>
-                );
-              })}
-            </nav>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer">
+                  <Link href="/account/saved" className="flex items-center gap-2">
+                    <Heart className="size-4" aria-hidden="true" />
+                    {ta('nav_saved')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer">
+                  <Link href="/account/bookings" className="flex items-center gap-2">
+                    <HistoryIcon className="size-4" aria-hidden="true" />
+                    {ta('nav_bookings')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={logout} className="cursor-pointer text-red-600 focus:text-red-600">
+                  <LogOut className="size-4" aria-hidden="true" />
+                  {t('logout')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Link
+              href="/auth/login"
+              className="hidden h-10 items-center rounded-md bg-slate-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-slate-800 sm:flex"
+            >
+              {t('login')}
+            </Link>
+          )}
 
-            <div className='hidden lg:block h-6 w-px bg-slate-200 mx-2'></div>
-
-            {/* Khu vực Actions */}
-            <div className='flex items-center gap-1 sm:gap-2'>
-              <Link href='/search' className='p-2 text-slate-600 hover:text-orange-500 transition-colors'>
-                <Search className='h-5 w-5' />
-              </Link>
-
-              {/* Ô chọn ngôn ngữ cho Desktop */}
-              <div className='hidden lg:block'>
-                <LanguageCombobox />
-              </div>
-
-              <div className='ml-auto'>
-                {isLoading ? (
-                  <div className='h-9 w-9 rounded-full bg-zinc-700 animate-pulse' />
-                ) : user ? (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant='ghost'
-                        className='relative h-9 w-9 rounded-full p-0 border border-zinc-600'
-                      >
-                        <Avatar className='h-9 w-9'>
-                          <AvatarImage src={user.avatar || ''} />
-                          <AvatarFallback className='bg-zinc-700 text-white text-[10px]'>
-                            {user.username?.charAt(0).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                      className='w-52 bg-[#242526] text-white border-zinc-700'
-                      align='end'
+          {/* Mobile menu */}
+          <Sheet>
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                aria-label={tn('open_menu')}
+                className="flex size-10 items-center justify-center rounded-md border border-slate-200 text-slate-700 lg:hidden"
+              >
+                <Menu className="size-5" aria-hidden="true" />
+              </button>
+            </SheetTrigger>
+            <SheetContent side="right" className="flex w-[300px] flex-col gap-0 p-0 sm:w-[360px]">
+              <SheetHeader className="border-b border-slate-200 p-4 text-left">
+                <SheetTitle>
+                  <Logo />
+                </SheetTitle>
+              </SheetHeader>
+              <nav aria-label={tn('main_navigation')} className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+                <SheetClose asChild>
+                  <Link href="/" className={cn(navLinkClass, pathname === '/' ? 'bg-slate-100 text-slate-900' : 'text-slate-700')}>
+                    {tn('home')}
+                  </Link>
+                </SheetClose>
+                <span className="px-3 pb-1 pt-3 text-xs font-semibold text-slate-500">{tn('explore')}</span>
+                {[...exploreItems, ...links].map((item) => (
+                  <SheetClose asChild key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={isActive(item.href) ? 'page' : undefined}
+                      className={cn(navLinkClass, isActive(item.href) ? 'bg-slate-100 text-slate-900' : 'text-slate-700')}
                     >
-                      <DropdownMenuItem className='cursor-pointer text-sm'>
-                        <Settings className='mr-2 h-4 w-4' /> {t('setting')}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className='cursor-pointer text-sm'>
-                        <Link href={'/market/register/history'} className='flex items-center gap-1 w-full h-full'>
-                          <HistoryIcon className='mr-2 h-4 w-4' />{' '}
-                          {t('history')}
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator className='bg-zinc-700' />
-                      <DropdownMenuItem
-                        onClick={logout}
-                        className='text-red-400 cursor-pointer text-sm'
-                      >
-                        <LogOut className='mr-2 h-4 w-4' /> {t('logout')}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                ) : (
-                  <Link
-                    href='/auth/login'
-                    className='hidden lg:inline-flex items-center justify-center border border-slate-200 text-slate-700 text-xs font-bold h-10 px-4 rounded-xl hover:bg-slate-50 hover:text-slate-900 transition-colors ml-1 bg-blue-500'
+                      {item.label}
+                    </Link>
+                  </SheetClose>
+                ))}
+              </nav>
+              <div className="flex flex-col gap-3 border-t border-slate-200 p-4">
+                <span className="text-xs font-semibold text-slate-500">{t('language')}</span>
+                <div className="w-full [&>button]:w-full">
+                  <LanguageCombobox />
+                </div>
+                {!isLoading && !user && (
+                  <SheetClose asChild>
+                    <Link
+                      href="/auth/login"
+                      className="flex h-11 items-center justify-center rounded-md bg-slate-900 text-sm font-semibold text-white"
+                    >
+                      {t('login')}
+                    </Link>
+                  </SheetClose>
+                )}
+                {user && (
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="flex h-11 items-center justify-center gap-2 rounded-md border border-slate-200 text-sm font-semibold text-red-600"
                   >
-                    {t('login')}
-                  </Link>
+                    <LogOut className="size-4" aria-hidden="true" />
+                    {t('logout')}
+                  </button>
                 )}
               </div>
-
-              {/* MOBILE MENU TRIGGER (Sheet Shadcn) */}
-              <div className='lg:hidden'>
-                <Sheet>
-                  <SheetTrigger asChild>
-                    <button
-                      className='p-2 text-slate-600 hover:text-slate-900 transition-colors'
-                      aria-label='Toggle Menu'
-                    >
-                      <Menu className='h-6 w-6' />
-                    </button>
-                  </SheetTrigger>
-                  <SheetContent
-                    side='right'
-                    className='w-[280px] sm:w-[350px] flex flex-col justify-between p-6'
-                  >
-                    <div>
-                      <SheetHeader className='text-left pb-4 border-b'>
-                        <SheetTitle>
-                          <span className='text-lg font-extrabold tracking-widest text-slate-800 uppercase'>
-                            Travel
-                            <span className='text-slate-500 font-medium'>
-                              Tour
-                            </span>
-                          </span>
-                        </SheetTitle>
-                      </SheetHeader>
-
-                      {/* Danh sách menu dọc trên Mobile */}
-                      <nav className='flex flex-col gap-1 mt-4'>
-                        {navItems.map((item) => {
-                          const isActive =
-                            pathname === item.href ||
-                            (item.href !== '/' &&
-                              pathname?.startsWith(item.href));
-                          return (
-                            <Link
-                              key={item.href}
-                              href={item.href}
-                              className={`text-sm font-bold tracking-wider py-3 px-2 rounded-md transition-colors ${isActive
-                                ? 'text-orange-600 bg-orange-50'
-                                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                                }`}
-                            >
-                              {item.label}
-                            </Link>
-                          );
-                        })}
-
-                        {/* 2. NÚT LOGIN TRÊN MOBILE (Nằm gọn gàng ngay dưới danh sách link) */}
-                        <Link
-                          href='/login'
-                          className='mt-4 text-center text-sm font-bold tracking-wider py-3 px-4 rounded-xl bg-slate-950 text-white hover:bg-orange-600 transition-colors shadow-sm'
-                        >
-                          {t('login')}
-                        </Link>
-                      </nav>
-                    </div>
-
-                    {/* Ô chọn Ngôn ngữ dưới đáy Sidebar di động */}
-                    <div className='pt-4 border-t flex flex-col gap-2'>
-                      <span className='text-xs font-semibold text-slate-400 uppercase tracking-wider px-2'>
-                        {currentLocale === 'vi'
-                          ? 'Ngôn ngữ'
-                          : currentLocale === 'zh'
-                            ? '语言'
-                            : 'Language'}
-                      </span>
-                      <div className='w-full [&>button]:w-full'>
-                        <LanguageCombobox />
-                      </div>
-                    </div>
-                  </SheetContent>
-                </Sheet>
-              </div>
-            </div>
-          </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
     </header>

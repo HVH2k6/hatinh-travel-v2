@@ -39,6 +39,8 @@ interface ReviewFormProps {
   id: string;
   editData?: any; // ✅ NHẬN THÊM DATA SỬA: Bắn dữ liệu bài cần sửa từ lớp cha vào đây
   onSuccess: (newOrUpdatedReview: any) => void;
+  // Server trả 409: người dùng đã đánh giá đối tượng này
+  onAlreadyReviewed?: () => void;
   onCancel?: () => void;
 }
 
@@ -47,8 +49,10 @@ export default function ReviewForm({
   id,
   editData,
   onSuccess,
+  onAlreadyReviewed,
   onCancel,
 }: ReviewFormProps) {
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [hoveredRating, setHoveredRating] = useState<number | null>(null);
   const t = useTranslations('review_form'); // Đăng ký namespace đa ngôn ngữ
@@ -122,12 +126,16 @@ export default function ReviewForm({
       const json = await response.json();
       if (json.success) {
         form.reset();
+        setSubmitError(null);
         onSuccess(json.data); // Trả data về cho ReviewSection điều phối mượt mà
+      } else if (json.code === 'already_reviewed' && onAlreadyReviewed) {
+        onAlreadyReviewed();
       } else {
-        alert(json.message);
+        setSubmitError(json.message || t('submit_error'));
       }
     } catch (err) {
       console.error('Lỗi submit review:', err);
+      setSubmitError(t('submit_error'));
     } finally {
       setLoading(false);
     }
@@ -221,6 +229,12 @@ export default function ReviewForm({
           </div>
         </div>
       </FieldGroup>
+
+      {submitError && (
+        <p role="alert" className="text-sm text-red-700">
+          {submitError}
+        </p>
+      )}
 
       {/* Nút hành động */}
       <div className='flex items-center justify-end gap-2 pt-2 border-t border-slate-100'>

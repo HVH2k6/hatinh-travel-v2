@@ -2,25 +2,30 @@
 
 import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
-import axios from 'axios';
 import { createClient } from '@supabase/supabase-js';
-import { createClient as createServerClient } from "@/lib/supabase/server";
+import { createStatelessSupabase, getSiteOrigin, setAuthCookies } from '@/lib/auth-session';
 
-export async function handleServerLogin(data: any, currentLang: string) {
+export async function handleServerLogin(
+  data: { email: string; password: string; remember?: boolean },
+  currentLang: string
+) {
   try {
-    const { email, password } = data;
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      { auth: { persistSession: false } }
-    );
+    const { email, password, remember = true } = data;
+    if (!email || !password) {
+      return { success: false, error: 'Email và mật khẩu là bắt buộc.' };
+    }
 
+    const supabase = createStatelessSupabase();
     const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
     if (authError || !authData.session) {
+      // Supabase trả lỗi riêng khi email chưa kích hoạt
+      if (authError?.code === 'email_not_confirmed') {
+        return { success: false, error: 'Email chưa được kích hoạt. Vui lòng mở đường dẫn trong email đăng ký.' };
+      }
       return { success: false, error: 'Tài khoản hoặc mật khẩu không chính xác.' };
     }
 
@@ -38,27 +43,7 @@ export async function handleServerLogin(data: any, currentLang: string) {
     }
 
     const { password: _, ...userWithoutPassword } = user;
-    const { access_token, refresh_token } = authData.session;
-
-    const isProduction = process.env.NODE_ENV === 'production';
-    const cookieStore = await cookies();
-
-    // 2. Set cookie dạng HttpOnly (Bảo mật XSS tuyệt đối)
-    cookieStore.set('access_token', access_token, {
-      path: '/',
-      expires: new Date(Date.now() + 60 * 15 * 1000), // 15 minutes
-      secure: isProduction,
-      httpOnly: true,
-      sameSite: 'lax',
-    });
-
-    cookieStore.set('refresh_token', refresh_token, {
-      path: '/',
-      expires: new Date(Date.now() + 100 * 24 * 60 * 60 * 365),
-      secure: isProduction,
-      httpOnly: true,
-      sameSite: 'lax',
-    });
+    setAuthCookies(await cookies(), authData.session, remember);
 
     return { success: true, user: userWithoutPassword };
   } catch (error: any) {
@@ -66,34 +51,42 @@ export async function handleServerLogin(data: any, currentLang: string) {
   }
 }
 
-export async function handleServerRegister(data: any, currentLang: string) {
+export async function handleServerRegister(
+  data: { email: string; password: string; username?: string },
+  currentLang: string
+) {
   try {
     const { email, password, username } = data;
+    if (!email || !password || password.length < 6) {
+      return { success: false, error: 'Email hoặc mật khẩu không hợp lệ.' };
+    }
 
-    const supabase = await createServerClient();
+    // Kiểm tra trùng email trước khi tạo tài khoản Supabase để không để lại tài khoản thừa
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser) {
+      return { success: false, error: "Email đã được sử dụng trong hệ thống." };
+    }
 
+    const origin = await getSiteOrigin();
+    const supabase = createStatelessSupabase();
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        emailRedirectTo: `${origin}/${currentLang}/confirm`,
+        data: { username: username || null },
+      },
     });
 
     if (authError || !authData.user) {
       return { success: false, error: authError?.message || "Đăng ký Supabase thất bại." };
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
-      return { success: false, error: "Email đã được sử dụng trong hệ thống." };
-    }
-
     const role = await prisma.role.findFirst({
       where: { name: "User" },
     });
 
-    const newUser = await prisma.user.create({
+    await prisma.user.create({
       data: {
         id: authData.user.id,
         email,
@@ -103,10 +96,11 @@ export async function handleServerRegister(data: any, currentLang: string) {
       },
     });
 
+    // Có session ngay = project Supabase tắt bước xác nhận email
     return {
       success: true,
-      message: 'Đăng ký thành công! Vui lòng đăng nhập.',
-      requiresVerification: false,
+      message: 'Đăng ký thành công!',
+      requiresVerification: !authData.session,
     };
   } catch (error: any) {
     return { success: false, error: 'Lỗi kết nối đến máy chủ.' };

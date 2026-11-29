@@ -1,21 +1,11 @@
-import { handleServerGetMyApplications } from "@/actions/handle-auth";
-import HistoryRegisterSeller from "@/models/market/history-register";
-
+import { redirect } from '@/i18n/navigation';
 
 interface PageProps {
   params: Promise<{ locale: string }>;
 }
 
+// Trạng thái hồ sơ (cửa hàng / dịch vụ / HDV) đã chuyển vào trang Hồ sơ: /account/partner
 export default async function HistoryRegisterPage({ params }: PageProps) {
   const { locale } = await params;
-
-  // Lấy dữ liệu trực tiếp trên Server Next.js
-  const result = await handleServerGetMyApplications(locale);
-  const applications = result.success ? result.data : [];
-
-  return (
-    <HistoryRegisterSeller initialData={applications as any} />
-    // <></>
-
-  );
+  redirect({ href: '/account/partner', locale });
 }

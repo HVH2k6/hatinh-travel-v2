@@ -41,7 +41,8 @@ export async function POST(request: Request) {
       secure: process.env.NODE_ENV === "production",
       path: "/",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      // Cookie hết hạn cùng lúc với token để proxy.ts biết lúc cần làm mới
+      maxAge: data.session.expires_in ?? 60 * 60,
     });
 
     if (data.session.refresh_token) {

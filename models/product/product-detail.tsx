@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { useTranslations, useLocale } from 'next-intl';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import {
   ArrowLeft,
   Star,
@@ -13,9 +13,9 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import Link from 'next/link';
 import { IProductDetail } from '@/interface/IProduct';
 import ReviewSection from '@/components/review/review-section';
+import { SaveButton } from '@/components/favorites/save-button';
 import { formatCurrency } from '@/lib/format-currency';
 
 interface ProductDetailClientProps {
@@ -95,9 +95,12 @@ export default function ProductDetailClient({
                 </span>
               )}
 
-              <h1 className='text-2xl md:text-3xl font-black text-slate-900 tracking-tight leading-tight'>
-                {product.name}
-              </h1>
+              <div className='flex items-start justify-between gap-3'>
+                <h1 className='text-2xl md:text-3xl font-black text-slate-900 tracking-tight leading-tight'>
+                  {product.name}
+                </h1>
+                <SaveButton type='product' id={product.id} className='shrink-0' />
+              </div>
 
               {/* Giá tiền & Đơn vị tính */}
               <div className='bg-slate-50 rounded-2xl p-4 md:p-5 flex items-center justify-between border border-slate-100'>

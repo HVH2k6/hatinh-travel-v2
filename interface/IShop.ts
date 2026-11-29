@@ -13,7 +13,11 @@ export interface IShop {
   description: string;    // Mô tả shop (Đã qua xử lý đa ngôn ngữ)
   phone_number: string;   // Số điện thoại hotline
   contact_email: string;  // Email liên hệ
+  zalo_link?: string | null;      // Phase 8: Link Zalo để liên hệ
+  delivery_policy?: string | null; // Phase 8: Chính sách giao hàng
+  return_policy?: string | null;   // Phase 8: Chính sách đổi trả
   logo_url: string | null;// URL ảnh đại diện CDN TikTok/Supabase
+  cover_image_url?: string | null; // URL ảnh bìa
   rating: number;         // Điểm đánh giá (Float, Vd: 4.8)
   total_reviews: number;  // Tổng số lượng lượt review
   views: number;          // Số lượt xem cửa hàng

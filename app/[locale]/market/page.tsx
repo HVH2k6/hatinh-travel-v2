@@ -1,10 +1,12 @@
+import { Metadata } from 'next';
 import { IGetShopsResponse } from '@/interface/IShop';
 import ShopsList from '@/models/market/market-data';
-import { ShoppingBagIcon } from 'lucide-react';
 import { getTranslations, getLocale } from 'next-intl/server';
-import Link from 'next/link';
+import { PageHeader } from '@/components/layout/page-header';
+import { EmptyState } from '@/components/layout/empty-state';
 
 import prisma from '@/lib/prisma';
+import { buildMetadata } from '@/lib/seo';
 
 async function fetchShops(locale: string): Promise<IGetShopsResponse | null> {
   try {
@@ -84,36 +86,31 @@ async function fetchShops(locale: string): Promise<IGetShopsResponse | null> {
   }
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'nav' });
+  const tp = await getTranslations({ locale, namespace: 'pages' });
+  return buildMetadata({ locale, paths: '/market', title: t('market'), description: tp('market_desc') });
+}
+
 export default async function MarketPage() {
-  const t = await getTranslations('market');
+  const tn = await getTranslations('nav');
+  const tp = await getTranslations('pages');
+  const tc = await getTranslations('common');
   const locale = await getLocale();
 
   const response = await fetchShops(locale);
 
   return (
-    <div className='min-h-screen bg-slate-50 py-10'>
-      <div className='max-w-7xl mx-auto px-6 space-y-8'>
-        {/* Tiêu đề trang */}
-        <div className='flex items-center justify-between'>
-          <div className='flex items-center gap-3'>
-            <ShoppingBagIcon className='w-8 h-8 text-orange-600' />
-            <h1 className='text-3xl font-black tracking-tight text-slate-900'>
-              {t('title') || 'Gian hàng Đặc sản'}
-            </h1>
-          </div>
-
-        </div>
-
-        {/* 2. Render ShopList và truyền response vào làm Props */}
+    <>
+      <PageHeader title={tn('market')} description={tp('market_desc')} crumbs={[{ label: tn('market') }]} />
+      <div className='mx-auto max-w-[1200px] px-4 py-8 pb-20 sm:px-6'>
         {response && response.success ? (
           <ShopsList response={response} />
         ) : (
-          <div className='text-center py-20 text-slate-500 font-medium bg-white rounded-2xl border border-dashed border-slate-300'>
-            {response?.message ||
-              'Hệ thống đang bảo trì hoặc chưa có cửa hàng nào được tạo.'}
-          </div>
+          <EmptyState title={tc('load_error')} />
         )}
       </div>
-    </div>
+    </>
   );
 }

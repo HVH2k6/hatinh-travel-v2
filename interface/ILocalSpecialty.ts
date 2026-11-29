@@ -27,7 +27,8 @@ export interface LocalSpecialty {
   price: number;                    // Giá gốc/Giá bán hiện tại
   address: SpecialtyAddress;        // Đổi từ location phẳng sang object address độc lập
   is_featured: boolean;
-  view_count: number;               // Đổi từ views sang view_count
+  view_count: number;
+  rating?: { avg: number; count: number };               // Đổi từ views sang view_count
 }
 
 // 4. Interface bọc API gốc trả về danh sách (Đồng bộ hoàn toàn với AttractionApiResponse)

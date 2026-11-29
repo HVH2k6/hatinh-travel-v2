@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { withRatings } from "@/lib/reviews";
 
 export async function GET(request: Request) {
   try {
@@ -41,7 +42,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
-      data: specialties,
+      data: await withRatings('local-specialty', specialties),
       pagination: {
         current_page: page,
         last_page: Math.ceil(total / limit) || 1,

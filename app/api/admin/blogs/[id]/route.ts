@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import slugify from 'slugify';
 import { checkAdmin } from '@/lib/auth';
+import { parseTranslations, saveBlogTranslations } from '@/lib/admin/blog-translations';
 
 
 export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
@@ -15,6 +16,7 @@ export async function GET(request: Request, props: { params: Promise<{ id: strin
 
     const blog = await prisma.blog.findUnique({
       where: { id },
+      include: { translations: true, category: { include: { translations: true } } },
     });
 
     if (!blog) {
@@ -37,7 +39,8 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
 
     const { id } = await props.params;
     const data = await request.json();
-    const { name, image, list_image, content, author, is_active } = data;
+    const { name, image, list_image, content, author, is_active, category_id } = data;
+    const translations = parseTranslations(data.translations);
 
     const existingBlog = await prisma.blog.findUnique({ where: { id } });
     if (!existingBlog) {
@@ -57,17 +60,27 @@ export async function PUT(request: Request, props: { params: Promise<{ id: strin
       slug = uniqueSlug;
     }
 
-    const updatedBlog = await prisma.blog.update({
-      where: { id },
-      data: {
-        ...(name && { name }),
-        slug,
-        ...(image && { image }),
-        ...(list_image !== undefined && { list_image }),
-        ...(content && { content }),
-        ...(author !== undefined && { author }),
-        ...(is_active !== undefined && { is_active }),
-      },
+    if (category_id && !(await prisma.blog_Category.findUnique({ where: { id: category_id }, select: { id: true } }))) {
+      return NextResponse.json({ success: false, message: 'Danh mục không tồn tại' }, { status: 400 });
+    }
+
+    const updatedBlog = await prisma.$transaction(async (tx) => {
+      const updated = await tx.blog.update({
+        where: { id },
+        data: {
+          ...(name && { name }),
+          slug,
+          ...(image && { image }),
+          ...(list_image !== undefined && { list_image }),
+          ...(content && { content }),
+          ...(author !== undefined && { author }),
+          ...(is_active !== undefined && { is_active }),
+          ...(category_id !== undefined && { category_id: category_id || null }),
+          updated_at: new Date(),
+        },
+      });
+      await saveBlogTranslations(tx, updated, translations);
+      return updated;
     });
 
     return NextResponse.json({ success: true, data: updatedBlog, message: 'Cập nhật bài viết thành công' });

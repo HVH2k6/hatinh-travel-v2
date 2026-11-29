@@ -1,53 +1,74 @@
-import { getTranslations } from 'next-intl/server';
-import { Button } from '@/components/ui/button';
 import Image from 'next/image';
-import { PlaneTakeoff, MapPinned } from 'lucide-react'; // Đảm bảo bạn đã cài lucide-react
+import { Search } from 'lucide-react';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/navigation';
+import { WeatherCard } from './weather-card';
 
-export async function HeroSection() {
-  // Lấy các câu dịch trên Server, trỏ vào nhánh "home.hero"
+interface HeroSectionProps {
+  suggestions: { label: string; href: string }[];
+}
+
+export async function HeroSection({ suggestions }: HeroSectionProps) {
   const t = await getTranslations('home.hero');
+  const th = await getTranslations('homepage');
+  const locale = await getLocale();
 
   return (
-    <section className="relative min-h-[85vh] w-full overflow-hidden flex items-center">
-      
-      {/* Background Image - Tối ưu cho Hà Tĩnh (nên dùng ảnh thật của Hà Tĩnh) */}
-      {/* Tôi dùng placeholder ảnh đẹp của Hà Tĩnh để bạn dễ hình dung */}
-      <div className="absolute inset-0 z-0">
-        <Image
-          src="https://images.unsplash.com/photo-1779044991881-b1d0763fefe4?q=80&w=2129&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" // Ví dụ: Cảnh Thiên Cầm đẹp (bạn nên host ảnh trên server thật)
-          alt="Hà Tĩnh, Thiên Cầm landscape"
-          fill
-          priority // Ảnh hero luôn phải load trước
-          className="object-cover"
-        />
-        {/* Overlay tối để chữ dễ đọc */}
-        <div className="absolute inset-0 bg-slate-950/50"></div>
-      </div>
-
-      {/* Content Container */}
-      <div className="container mx-auto px-4 lg:px-8 relative z-10 text-white">
-        <div className="max-w-3xl space-y-6">
-          
-          {/* Tiêu đề in hoa, in đậm, đa ngôn ngữ */}
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tighter uppercase leading-tight">
+    <section className="relative isolate overflow-hidden bg-slate-900">
+      <Image
+        src="https://images.unsplash.com/photo-1779044991881-b1d0763fefe4?q=80&w=2129&auto=format&fit=crop"
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="-z-10 object-cover opacity-35"
+      />
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-end gap-10 px-4 pb-20 pt-16 sm:px-6 lg:pb-24 lg:pt-24">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
+          <span className="text-sm font-medium text-orange-200">{th('eyebrow')}</span>
+          <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
             {t('title')}
           </h1>
-          
-          {/* Mô tả chi tiết */}
-          <p className="text-lg md:text-xl text-slate-100 max-w-2xl leading-relaxed">
-            {t('description')}
-          </p>
-          
-          {/* Nhóm Call-To-Action (CTA) Buttons */}
-          <div className="flex flex-col sm:flex-row items-center gap-4 pt-4">
-            
-            {/* Button 1: Xem địa điểm, màu sắc trang nhã, đa ngôn ngữ */}
-            <Button size="lg" className="w-full sm:w-auto font-semibold bg-white text-slate-900 hover:bg-slate-100">
-              <MapPinned className="mr-2 h-5 w-5" />
-              {t('ctaSeePlaces')}
-            </Button>
-        
-          </div>
+          <p className="max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">{t('description')}</p>
+
+          {/* Gửi GET tới trang tìm kiếm: chạy được cả khi JS chưa tải */}
+          <form action={`/${locale}/search`} method="get" role="search" className="mt-2 flex max-w-2xl gap-2 rounded-xl bg-white p-2">
+            <label htmlFor="hero-q" className="sr-only">{th('search_label')}</label>
+            <div className="flex flex-1 items-center gap-2 px-2 text-slate-500">
+              <Search className="size-5 shrink-0" aria-hidden="true" />
+              <input
+                id="hero-q"
+                name="q"
+                type="search"
+                placeholder={th('search_placeholder')}
+                className="h-11 w-full min-w-0 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400"
+              />
+            </div>
+            <button
+              type="submit"
+              className="h-11 rounded-lg bg-orange-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300"
+            >
+              {th('search_button')}
+            </button>
+          </form>
+
+          {suggestions.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-slate-300">{th('suggestions')}</span>
+              {suggestions.map((s) => (
+                <Link
+                  key={s.href}
+                  href={s.href}
+                  className="rounded-full border border-white/25 px-3 py-1 text-slate-100 transition-colors hover:border-white/60 hover:text-white"
+                >
+                  {s.label}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="w-full flex-[1_1_280px] sm:max-w-sm">
+          <WeatherCard />
         </div>
       </div>
     </section>

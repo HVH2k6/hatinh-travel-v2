@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 export async function GET() {
   try {
     const reqHeaders = await headers();
-    let authHeader = reqHeaders.get("authorization");
+    const authHeader = reqHeaders.get("authorization");
 
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return NextResponse.json(

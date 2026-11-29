@@ -3,7 +3,11 @@ import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { routing } from '@/i18n/navigation';
 import { SiteHeader } from '@/components/layout/header';
-
+import { SiteFooter } from '@/components/layout/site-footer';
+import { MobileTabBar } from '@/components/layout/mobile-tab-bar';
+import { FavoritesProvider } from '@/providers/favorites-provider';
+import { AlertBanner } from '@/components/layout/alert-banner';
+import { getActiveAlerts } from '@/lib/data/alerts';
 
 export default async function LocaleLayout({
   children,
@@ -20,14 +24,19 @@ export default async function LocaleLayout({
   }
 
   // Lấy các câu dịch trên Server
-  const messages = await getMessages();
+  const [messages, alerts] = await Promise.all([getMessages(), getActiveAlerts(locale)]);
 
   return (
-    <div lang={locale}>
-      <NextIntlClientProvider messages={messages}>
-        <SiteHeader />
-        <main>{children}</main>
-      </NextIntlClientProvider>
-    </div>
+    <NextIntlClientProvider messages={messages}>
+      <FavoritesProvider>
+        <div className="flex min-h-screen flex-col bg-slate-50">
+          <AlertBanner alerts={alerts} />
+          <SiteHeader />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
+        </div>
+        <MobileTabBar />
+      </FavoritesProvider>
+    </NextIntlClientProvider>
   );
 }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import slugify from 'slugify';
 import { checkAdmin } from '@/lib/auth';
+import { parseTranslations, saveBlogTranslations } from '@/lib/admin/blog-translations';
 
 export async function GET(request: Request) {
   try {
@@ -27,6 +28,7 @@ export async function GET(request: Request) {
         skip,
         take: limit,
         orderBy: { created_at: 'desc' },
+        include: { translations: true, category: { include: { translations: true } } },
       }),
       prisma.blog.count({ where }),
     ]);
@@ -55,13 +57,14 @@ export async function POST(request: Request) {
     }
 
     const data = await request.json();
-    const { name, image, list_image, content, author, is_active } = data;
+    const { name, image, list_image, content, author, is_active, category_id } = data;
+    const translations = parseTranslations(data.translations);
 
     if (!name || !content || !image) {
       return NextResponse.json({ success: false, message: 'Vui lòng điền đầy đủ tiêu đề, nội dung và ảnh bìa' }, { status: 400 });
     }
 
-    let slug = slugify(name, { lower: true, locale: 'vi', strict: true });
+    const slug = slugify(name, { lower: true, locale: 'vi', strict: true });
     
     // Ensure slug is unique
     let count = 1;
@@ -71,16 +74,25 @@ export async function POST(request: Request) {
       count++;
     }
 
-    const newBlog = await prisma.blog.create({
-      data: {
-        name,
-        slug: uniqueSlug,
-        image,
-        list_image: list_image || [],
-        content,
-        author: author || '',
-        is_active: is_active ?? true,
-      },
+    if (category_id && !(await prisma.blog_Category.findUnique({ where: { id: category_id }, select: { id: true } }))) {
+      return NextResponse.json({ success: false, message: 'Danh mục không tồn tại' }, { status: 400 });
+    }
+
+    const newBlog = await prisma.$transaction(async (tx) => {
+      const created = await tx.blog.create({
+        data: {
+          name,
+          slug: uniqueSlug,
+          image,
+          list_image: list_image || [],
+          content,
+          author: author || '',
+          is_active: is_active ?? true,
+          category_id: category_id || null,
+        },
+      });
+      await saveBlogTranslations(tx, created, translations);
+      return created;
     });
 
     return NextResponse.json({ success: true, data: newBlog, message: 'Tạo bài viết thành công' });

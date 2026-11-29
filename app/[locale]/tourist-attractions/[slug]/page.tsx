@@ -1,115 +1,103 @@
-import prisma from "@/lib/prisma";
-import { TouristAttraction } from "@/interface/IAttraction";
-import { AttractionDetailView } from "@/models/attractions/attraction-detail-view";
-import { notFound } from "next/navigation";
-import { Metadata } from 'next';
-
-export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
-  const { locale, slug } = await params;
-  const attraction = await getAttractionDetail(slug, locale);
-  
-  if (!attraction) {
-    return {
-      title: 'Attraction Not Found',
-    };
-  }
-
-  return {
-    title: `${attraction.name} | Hà Tĩnh Travel`,
-    description: attraction.description || (locale === 'en' ? 'Discover beautiful tourist attractions in Ha Tinh' : 'Khám phá địa điểm du lịch tuyệt đẹp tại Hà Tĩnh'),
-    openGraph: {
-      title: attraction.name,
-      description: attraction.description || (locale === 'en' ? 'Discover beautiful tourist attractions in Ha Tinh' : 'Khám phá địa điểm du lịch tuyệt đẹp tại Hà Tĩnh'),
-      images: attraction.image ? [{ url: attraction.image }] : [],
-    }
-  };
-}
-
-async function getAttractionDetail(slug: string, locale: string): Promise<TouristAttraction | null> {
-  try {
-    // 1. Tìm bản dịch có slug khớp để lấy ra attraction_id
-    const translationWithSlug = await prisma.tourist_Attraction_Translation.findFirst({
-      where: { slug: slug }
-    });
-
-    if (!translationWithSlug) return null;
-
-    // 2. Lấy chi tiết Attraction bằng ID
-    const dbAttraction = await prisma.tourist_Attraction.findUnique({
-      where: { id: translationWithSlug.attraction_id, is_active: true },
-      include: {
-        translations: true,
-        category: {
-          include: { translations: true }
-        },
-        type: {
-          include: { translations: true }
-        },
-        address: {
-          include: {
-            ward: true,
-            translations: true
-          }
-        }
-      }
-    });
-
-    if (!dbAttraction) return null;
-
-    // 3. Map dữ liệu
-    const translation = dbAttraction.translations.find((t: any) => t.language_code === locale) || dbAttraction.translations.find((t: any) => t.language_code === 'vi') || dbAttraction.translations[0];
-    const catTrans = dbAttraction.category?.translations.find((t: any) => t.language_code === locale) || dbAttraction.category?.translations.find((t: any) => t.language_code === 'vi');
-    const typeTrans = dbAttraction.type?.translations.find((t: any) => t.language_code === locale) || dbAttraction.type?.translations.find((t: any) => t.language_code === 'vi');
-    const addrTrans = dbAttraction.address?.translations.find((t: any) => t.language_code === locale) || dbAttraction.address?.translations.find((t: any) => t.language_code === 'vi');
-
-    const slugs: Record<string, string> = {};
-    dbAttraction.translations.forEach((t: any) => {
-      slugs[t.language_code] = t.slug;
-    });
-
-    return {
-      id: dbAttraction.id,
-      image: dbAttraction.image,
-      sub_image: dbAttraction.sub_image as string[] | null,
-      name: translation?.name || '',
-      slug: translation?.slug || '',
-      slugs: slugs,
-      description: translation?.description || '',
-      category: catTrans?.name || null,
-      type: typeTrans?.name || null,
-      address: {
-        ward: dbAttraction.address?.ward?.name || null,
-        district: dbAttraction.address?.ward?.district_name || null,
-        address_detail: addrTrans?.detail || '',
-        map_url: dbAttraction.address?.map_url || null,
-      },
-      opening_time: dbAttraction.opening_time ? dbAttraction.opening_time.toISOString() : null,
-      closing_time: dbAttraction.closing_time ? dbAttraction.closing_time.toISOString() : null,
-      min_price: dbAttraction.min_price ? Number(dbAttraction.min_price) : 0,
-      max_price: dbAttraction.max_price ? Number(dbAttraction.max_price) : 0,
-      phone_number: dbAttraction.phone_number,
-      website: dbAttraction.website,
-      is_featured: dbAttraction.is_featured || false,
-      view_count: dbAttraction.view_count || 0,
-    };
-  } catch (error) {
-    console.error("Lỗi lấy chi tiết điểm du lịch:", error);
-    return null;
-  }
-}
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { getAttractionBySlug, getNearbyAttractions } from '@/lib/data/attractions';
+import { AttractionDetail } from '@/models/attractions/detail/attraction-detail';
+import { JsonLd } from '@/components/seo/json-ld';
+import { getNearbyServices } from '@/lib/data/services';
+import { RelatedServicesSection } from '@/components/services/RelatedServicesSection';
+import { CheckInPanel } from '@/components/community/CheckInPanel';
+import { QuestionsSection } from '@/components/community/QuestionsSection';
+import { VisitorPhotos } from '@/components/community/VisitorPhotos';
+import { aggregateRatingLd, absoluteImage, breadcrumbLd, buildMetadata, localizedUrl, toPlainText } from '@/lib/seo';
 
 interface PageProps {
   params: Promise<{ locale: string; slug: string }>;
 }
 
+const pathMap = (slugs: Record<string, string> | undefined, fallbackSlug: string) =>
+  slugs && Object.keys(slugs).length
+    ? Object.fromEntries(Object.entries(slugs).map(([code, s]) => [code, `/tourist-attractions/${s}`]))
+    : `/tourist-attractions/${fallbackSlug}`;
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const attraction = await getAttractionBySlug(decodeURIComponent(slug), locale);
+  if (!attraction) return { title: 'Not found', robots: { index: false } };
+
+  const fallback = locale === 'vi' ? 'Khám phá địa điểm du lịch tại Hà Tĩnh' : 'Discover tourist attractions in Ha Tinh';
+  const paths = pathMap(attraction.slugs, attraction.slug);
+  return buildMetadata({
+    locale,
+    paths,
+    // Ngôn ngữ chưa có bản dịch: canonical trỏ về chính URL đang xem, không khai báo hreflang cho ngôn ngữ đó
+    canonicalPath: `/tourist-attractions/${attraction.slug}`,
+    title: attraction.name,
+    description: toPlainText(attraction.description) || fallback,
+    image: attraction.image,
+  });
+}
+
 export default async function AttractionDetailPage({ params }: PageProps) {
   const { locale, slug } = await params;
-  
-  const attractionData = await getAttractionDetail(slug, locale);
+  const item = await getAttractionBySlug(decodeURIComponent(slug), locale);
+  if (!item) notFound();
 
-  if (!attractionData) {
-    notFound();
-  }
+  const [nearby, t, nearbyServices] = await Promise.all([
+    item.location ? getNearbyAttractions(locale, [item.location.lat, item.location.lng], item.id) : Promise.resolve([]),
+    getTranslations({ locale, namespace: 'nav' }),
+    // Lỗi lấy dịch vụ không được làm hỏng trang địa điểm
+    getNearbyServices({ attractionId: item.id, lat: item.location?.lat, lng: item.location?.lng }, locale).catch(() => []),
+  ]);
 
-  return <AttractionDetailView item={attractionData} />;
+  const ownPath = `/tourist-attractions/${item.slugs?.[locale] ?? item.slug}`;
+  const lowPrice = item.min_price > 0 ? item.min_price : item.max_price;
+
+  const attractionLd = {
+    '@context': 'https://schema.org',
+    '@type': 'TouristAttraction',
+    name: item.name,
+    description: toPlainText(item.description, 300),
+    url: localizedUrl(locale, ownPath),
+    image: [item.image, ...(item.sub_image ?? [])].filter(Boolean).map((src) => absoluteImage(src)),
+    touristType: item.type ?? undefined,
+    telephone: item.phone_number,
+    sameAs: item.website ? [item.website] : undefined,
+    isAccessibleForFree: item.max_price === 0,
+    ...(item.max_price > 0 ? { priceRange: `${lowPrice}–${item.max_price} VND` } : {}),
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: item.address.address_detail,
+      addressLocality: item.address.ward,
+      addressRegion: item.address.district ?? 'Hà Tĩnh',
+      addressCountry: 'VN',
+    },
+    geo: item.location ? { '@type': 'GeoCoordinates', latitude: item.location.lat, longitude: item.location.lng } : undefined,
+    aggregateRating: aggregateRatingLd(item.rating),
+  };
+
+  return (
+    <>
+      <JsonLd
+        data={[
+          attractionLd,
+          breadcrumbLd(locale, [
+            { name: t('home'), path: '/' },
+            { name: t('attractions'), path: '/tourist-attractions' },
+            { name: item.name, path: ownPath },
+          ]),
+        ]}
+      />
+      <AttractionDetail item={item} nearby={nearby} locale={locale} />
+      {/* Check-in GPS cần toạ độ địa điểm; không có toạ độ thì du khách quét QR tại điểm */}
+      {item.location && (
+        <div className="mx-auto max-w-[1200px] px-4 pt-10 sm:px-6">
+          <CheckInPanel mode="gps" attractionId={item.id} attractionName={item.name} />
+        </div>
+      )}
+      <VisitorPhotos attractionId={item.id} />
+      <RelatedServicesSection locale={locale} services={nearbyServices} variant="nearby" />
+      <QuestionsSection targetType="attraction" targetId={item.id} targetName={item.name} />
+    </>
+  );
 }

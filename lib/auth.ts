@@ -2,21 +2,23 @@ import { createClient } from "@/lib/supabase/server";
 import prisma from "@/lib/prisma";
 import { headers, cookies } from "next/headers";
 
+// Lấy access token từ header Authorization (app admin) hoặc cookie access_token (web)
+export async function getAccessToken(): Promise<string> {
+  const headersList = await headers();
+  const authHeader = headersList.get("authorization");
+
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    return authHeader.substring(7);
+  }
+
+  const cookieStore = await cookies();
+  return cookieStore.get("access_token")?.value || "";
+}
+
 export async function checkAdmin() {
   try {
     const supabase = await createClient();
-
-    // Lấy token từ header hoặc cookie do Frontend tự quản lý
-    const headersList = await headers();
-    const authHeader = headersList.get("authorization");
-    let token = "";
-
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      token = authHeader.substring(7);
-    } else {
-      const cookieStore = await cookies();
-      token = cookieStore.get("access_token")?.value || "";
-    }
+    const token = await getAccessToken();
 
     if (!token) {
       return false;
@@ -49,17 +51,7 @@ export async function checkAdmin() {
 export async function checkUser(): Promise<string | null> {
   try {
     const supabase = await createClient();
-
-    const headersList = await headers();
-    const authHeader = headersList.get("authorization");
-    let token = "";
-
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      token = authHeader.substring(7);
-    } else {
-      const cookieStore = await cookies();
-      token = cookieStore.get("access_token")?.value || "";
-    }
+    const token = await getAccessToken();
 
     if (!token) {
       return null;

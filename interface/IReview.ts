@@ -6,10 +6,12 @@ export interface IReview {
     avatar_url: string;
   };
   rating: number;
-  review_content: string | null; // 🚀 CẬP NHẬT KIỂU DỮ LIỆU ĐỒNG BỘ
+  review_content: string | null;
   list_image: string[];
   reply_message: string | null;
   pin: boolean;
+  helpful_count?: number;
+  is_helpful?: boolean;
   created_at: string;
 }
 
@@ -17,6 +19,12 @@ export interface IStoreReviewBody {
   type: 'product' | 'shop' | 'location';
   id: string;
   rating: number;
-  review_content?: string; // 🚀 CẬP NHẬT KIỂU DỮ LIỆU ĐỒNG BỘ
-  list_image?: string; 
+  review_content?: string;
+  list_image?: string;
+}
+
+export interface IRatingSummary {
+  avg: number;
+  count: number;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
 }

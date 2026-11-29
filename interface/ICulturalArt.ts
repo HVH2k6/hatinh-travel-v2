@@ -24,6 +24,7 @@ export interface CulturalArt {
   category: CulturalArtCategory | null;
   address: CulturalArtAddress;
   created_at: string | null;
+  rating?: { avg: number; count: number };
 }
 
 export interface CulturalArtApiResponse {

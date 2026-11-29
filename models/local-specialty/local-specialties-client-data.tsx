@@ -2,11 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { LocalSpecialtyCard } from '@/components/cards/local-specicalty-card';
-import { Loader2 } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/layout/empty-state';
 
 export default function LocalSpecialtiesClientData() {
   const locale = useLocale();
+  const t = useTranslations('common');
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -46,6 +48,7 @@ export default function LocalSpecialtiesClientData() {
               is_featured: item.is_featured || false,
               view_count: item.views || 0,
               created_at: item.created_at,
+              rating: item.rating ?? undefined,
             };
           });
           
@@ -64,48 +67,46 @@ export default function LocalSpecialtiesClientData() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      <div aria-busy="true" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 8 }, (_, i) => (
+          <Skeleton key={i} className="aspect-4/3 w-full rounded-xl" />
+        ))}
       </div>
     );
   }
 
   if (data.length === 0) {
-    return (
-      <p className='text-sm text-slate-400 font-medium py-4 text-center'>
-        Không có đặc sản địa phương nào hiển thị.
-      </p>
-    );
+    return <EmptyState title={t('empty')} />;
   }
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {data.map((item) => (
           <LocalSpecialtyCard key={item.id} item={item} />
         ))}
       </div>
 
       {totalPages > 1 && (
-        <div className="flex justify-center gap-2 mt-8">
+        <nav aria-label={t('pagination')} className="flex items-center justify-center gap-2 pt-4">
           <button
+            type="button"
             onClick={() => setPage(p => Math.max(1, p - 1))}
             disabled={page === 1}
-            className="px-4 py-2 bg-white border border-slate-200 rounded-md disabled:opacity-50 hover:bg-slate-50 transition-colors"
+            className="h-10 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
           >
-            Trang trước
+            {t('previous')}
           </button>
-          <span className="flex items-center px-4 py-2 font-medium text-slate-700">
-            {page} / {totalPages}
-          </span>
+          <span className="px-3 text-sm text-slate-600">{t('page_of', { page, total: totalPages })}</span>
           <button
+            type="button"
             onClick={() => setPage(p => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            className="px-4 py-2 bg-white border border-slate-200 rounded-md disabled:opacity-50 hover:bg-slate-50 transition-colors"
+            className="h-10 rounded-md border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
           >
-            Trang sau
+            {t('next')}
           </button>
-        </div>
+        </nav>
       )}
     </div>
   );

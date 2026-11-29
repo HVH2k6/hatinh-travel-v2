@@ -1,28 +1,19 @@
-import { dirname } from 'path';
-import { fileURLToPath } from 'url';
-import { FlatCompat } from '@eslint/eslintrc';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
+import nextVitals from 'eslint-config-next/core-web-vitals';
+import nextTs from 'eslint-config-next/typescript';
 
 export default [
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
+  { ignores: ['.next/**', 'node_modules/**', 'next-env.d.ts', 'prisma/migrations/**'] },
+  ...nextVitals,
+  ...nextTs,
   {
-    files: ['**/*.ts', '**/*.tsx'],
-    languageOptions: {
-      parserOptions: {
-        project: './tsconfig.json',
-      },
-    },
     rules: {
-      'no-unused-vars': 'off', // Tắt rule gốc
+      'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': ['warn'],
       '@typescript-eslint/no-explicit-any': 'off',
-      'next/next/no-html-link-for-pages': 'off',
+      // Luật mới của React Compiler (eslint-plugin-react-hooks 7): gợi ý tái cấu trúc, không phải lỗi chạy. Hạ xuống cảnh báo, xử lý dần.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/error-boundaries': 'warn',
+      'react-hooks/immutability': 'warn',
     },
   },
 ];

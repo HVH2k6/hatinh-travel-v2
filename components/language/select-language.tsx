@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronsUpDown, Globe } from 'lucide-react';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { useLocale } from 'next-intl';
 
@@ -25,7 +25,8 @@ import {
 import { useLanguages } from '@/context/LanguageContext';
 import { useSlugStore } from '@/store/use-slug-store';
 
-export function LanguageCombobox() {
+// compact: nút nhỏ (biểu tượng + mã ngôn ngữ) dùng trên header desktop; mặc định hiện tên đầy đủ
+export function LanguageCombobox({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = React.useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -67,17 +68,30 @@ export function LanguageCombobox() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant='outline'
-          role='combobox'
-          className='w-[220px] justify-between'
-        >
-          {/* Nếu API chưa kịp trả về dữ liệu thì hiện chữ Đang tải... */}
-          {languages.length === 0 ? 'Đang tải...' : currentLanguageName}
-          <ChevronsUpDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
-        </Button>
+        {compact ? (
+          <Button
+            variant='outline'
+            role='combobox'
+            aria-label={currentLanguageName}
+            title={currentLanguageName}
+            className='h-10 gap-1.5 px-3 text-sm font-semibold uppercase'
+          >
+            <Globe className='size-4 shrink-0' aria-hidden='true' />
+            {currentLocale}
+          </Button>
+        ) : (
+          <Button
+            variant='outline'
+            role='combobox'
+            className='w-[220px] justify-between'
+          >
+            {/* Nếu API chưa kịp trả về dữ liệu thì hiện chữ Đang tải... */}
+            {languages.length === 0 ? 'Đang tải...' : currentLanguageName}
+            <ChevronsUpDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
+          </Button>
+        )}
       </PopoverTrigger>
-      <PopoverContent className='w-[220px] p-0'>
+      <PopoverContent align='end' className='w-[220px] p-0'>
         <Command>
           <CommandInput placeholder='Tìm ngôn ngữ...' />
           <CommandList>
@@ -105,6 +119,7 @@ export function LanguageCombobox() {
                   />
                   {/* Hiển thị cờ và tên ngôn ngữ */}
                   {lang.flag_icon && (
+                    // eslint-disable-next-line @next/next/no-img-element -- cờ 20px từ nguồn ngoài, không cần tối ưu
                     <img
                       src={lang.flag_icon}
                       alt={`${lang.code} flag`}

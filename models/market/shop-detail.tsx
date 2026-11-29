@@ -20,6 +20,7 @@ import { IShop } from '@/interface/IShop';
 import { IGetShopProductsResponse } from '@/interface/IProduct';
 import ProductList from '../product/product-list';
 import ReviewSection from '@/components/review/review-section';
+import { SaveButton } from '@/components/favorites/save-button';
 
 interface ShopDetailClientProps {
   shop: IShop;
@@ -49,7 +50,7 @@ export default function ShopDetailClient({
         const cleanIdentifier = encodeURIComponent(shop.id);
 
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_URL}/shops/${cleanIdentifier}/view`,
+          `/api/shops/${cleanIdentifier}/view`,
           {
             method: 'POST',
             headers: {
@@ -97,10 +98,12 @@ export default function ShopDetailClient({
       {/* 1. KHU VỰC HERO BANNER */}
       <div className='relative h-60 w-full bg-slate-900 overflow-hidden'>
         {shop.logo_url && (
-          <img
+          <Image
             src={shop.logo_url}
-            alt={shop.name}
-            className='absolute inset-0 w-full h-full object-cover blur-md opacity-30 scale-110'
+            alt=''
+            fill
+            sizes='100vw'
+            className='object-cover blur-md opacity-30 scale-110'
           />
         )}
         <div className='absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/60 to-transparent' />
@@ -164,6 +167,7 @@ export default function ShopDetailClient({
 
               {/* Nút hành động phụ */}
               <div className='flex items-center justify-center gap-2 shrink-0'>
+                <SaveButton type='shop' id={shop.id} />
                 <Button
                   variant='outline'
                   size='icon'
