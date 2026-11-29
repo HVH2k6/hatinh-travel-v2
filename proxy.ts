@@ -4,6 +4,26 @@ import { routing } from './i18n/navigation';
 
 const intlProxy = createMiddleware(routing);
 
+const ALLOWED_ORIGINS = [
+  'https://dashboard.dulichhatinh.online',
+  'https://dulichhatinh.online',
+  'http://localhost:5173',
+  'http://localhost:4173',
+  'http://localhost:3001',
+];
+
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,PATCH,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Requested-With',
+  'Access-Control-Allow-Credentials': 'true',
+  'Access-Control-Max-Age': '86400',
+};
+
+function setCorsHeaders(response: NextResponse, origin: string) {
+  response.headers.set('Access-Control-Allow-Origin', origin);
+  Object.entries(CORS_HEADERS).forEach(([k, v]) => response.headers.set(k, v));
+}
+
 // Đổi refresh_token lấy phiên mới qua API token của Supabase Auth
 async function refreshSession(refreshToken: string) {
   try {
@@ -24,6 +44,23 @@ async function refreshSession(refreshToken: string) {
 
 export default async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const origin = request.headers.get('origin') ?? '';
+  const isAllowed = ALLOWED_ORIGINS.includes(origin);
+
+  // Handle CORS preflight (OPTIONS) for /api routes
+  if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
+    const response = new NextResponse(null, { status: 204 });
+    if (isAllowed) setCorsHeaders(response, origin);
+    return response;
+  }
+
+  // Add CORS headers to /api responses
+  if (pathname.startsWith('/api/')) {
+    const response = NextResponse.next();
+    if (isAllowed) setCorsHeaders(response, origin);
+    return response;
+  }
+
   const accessToken = request.cookies.get('access_token')?.value;
   const refreshToken = request.cookies.get('refresh_token')?.value;
 
@@ -55,11 +92,10 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Matcher chuẩn của next-intl để bỏ qua các file tĩnh
   matcher: [
     '/',
+    '/api/:path*',
     '/(en|ja|ko|ru|vi|zh|th|fr|de)/:path*',
-
     '/((?!api|_next|_vercel|.*\\..*).*)'
   ],
 };
