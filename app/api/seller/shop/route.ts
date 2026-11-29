@@ -277,10 +277,10 @@ export async function PUT(request: Request) {
       include: { translations: true, address: true }
     });
 
-    return NextResponse.json({ success: true, message: 'Cập nhật thành công', data: finalShop });
+    return withCors(NextResponse.json({ success: true, message: 'Cập nhật thành công', data: finalShop }), request);
   } catch (error) {
     console.error('Error updating shop:', error);
-    return NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 });
+    return withCors(NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 }), request);
   }
 }
 
@@ -288,15 +288,13 @@ export async function DELETE(request: Request) {
   try {
     const user = await getSellerUser();
     if (!user) {
-      return NextResponse.json({ success: false, message: 'Unauthorized or not a Seller' }, { status: 403 });
+      return withCors(NextResponse.json({ success: false, message: 'Unauthorized or not a Seller' }, { status: 403 }), request);
     }
 
-    const existingShop = await prisma.shop.findUnique({
-      where: { user_id: user.id }
-    });
+    const existingShop = await prisma.shop.findUnique({ where: { user_id: user.id } });
 
     if (!existingShop) {
-      return NextResponse.json({ success: false, message: 'Cửa hàng không tồn tại' }, { status: 404 });
+      return withCors(NextResponse.json({ success: false, message: 'Cửa hàng không tồn tại' }, { status: 404 }), request);
     }
 
     // Xóa các translations trước (do Foreign Key)
@@ -318,9 +316,9 @@ export async function DELETE(request: Request) {
       where: { id: existingShop.id }
     });
 
-    return NextResponse.json({ success: true, message: 'Xóa cửa hàng thành công' });
+    return withCors(NextResponse.json({ success: true, message: 'Xóa cửa hàng thành công' }), request);
   } catch (error) {
     console.error('Error deleting shop:', error);
-    return NextResponse.json({ success: false, message: 'Lỗi hệ thống khi xóa cửa hàng' }, { status: 500 });
+    return withCors(NextResponse.json({ success: false, message: 'Lỗi hệ thống khi xóa cửa hàng' }, { status: 500 }), request);
   }
 }
