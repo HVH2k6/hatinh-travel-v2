@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { normalizeSlug } from "@/lib/slug";
 import { checkAdmin } from "@/lib/auth";
 import { adminAttractionInclude, applyAttractionExtras, parseAttractionExtras } from "@/lib/admin/attraction-extras";
 
@@ -162,7 +163,7 @@ export async function PUT(
               attraction_id: id,
               language_code: t.language_code,
               name: t.name,
-              slug: t.slug,
+              slug: normalizeSlug(t.slug, t.language_code, t.name),
               description: t.description || null,
             });
           }

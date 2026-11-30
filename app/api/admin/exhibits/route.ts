@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkAdmin } from '@/lib/auth';
-import { generateSlug } from '@/lib/slug';
+import { normalizeSlug } from '@/lib/slug';
 
 const forbidden = () => NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
 
@@ -43,7 +43,9 @@ export async function POST(request: Request) {
 
     const viTrans = translations.find((t: any) => t.language_code === 'vi') || translations[0];
     const viName = viTrans?.name || 'Không gian trưng bày';
-    const finalSlug = rootSlug || viTrans?.slug || generateSlug(viName, 'vi');
+    const finalSlug =
+      normalizeSlug(rootSlug, 'vi') ||
+      normalizeSlug(viTrans?.slug, viTrans?.language_code || 'vi', viName);
 
     if (!attraction_id || !finalSlug) {
       return NextResponse.json({ success: false, message: 'Thiếu attraction_id hoặc slug' }, { status: 400 });
@@ -59,7 +61,7 @@ export async function POST(request: Request) {
           create: translations.map((t: any) => {
             const langCode = t.language_code || 'vi';
             const name = t.name || viName;
-            const tSlug = t.slug || (name ? generateSlug(name, langCode) : null);
+            const tSlug = normalizeSlug(t.slug, langCode, name) || null;
             return {
               language_code: langCode,
               name,

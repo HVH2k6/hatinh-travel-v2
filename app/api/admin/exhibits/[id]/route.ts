@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkAdmin } from '@/lib/auth';
-import { generateSlug } from '@/lib/slug';
+import { normalizeSlug } from '@/lib/slug';
 
 const forbidden = () => NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
 
@@ -56,7 +56,7 @@ export async function PUT(
       where: { id },
       data: {
         attraction_id: attraction_id || undefined,
-        slug: rootSlug || viTrans?.slug || undefined,
+        slug: normalizeSlug(rootSlug, 'vi') || normalizeSlug(viTrans?.slug, viTrans?.language_code || 'vi') || undefined,
         cover_image: cover_image !== undefined ? cover_image : undefined,
         is_active: is_active !== undefined ? Boolean(is_active) : undefined,
       },
@@ -66,7 +66,7 @@ export async function PUT(
       for (const t of translations) {
         const langCode = t.language_code || 'vi';
         const name = t.name || viName;
-        const tSlug = t.slug || (name ? generateSlug(name, langCode) : null);
+        const tSlug = normalizeSlug(t.slug, langCode, name) || null;
 
         await prisma.exhibit_Space_Translation.upsert({
           where: {

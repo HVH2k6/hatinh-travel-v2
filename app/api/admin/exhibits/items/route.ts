@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkAdmin } from '@/lib/auth';
-import { generateSlug } from '@/lib/slug';
+import { normalizeSlug } from '@/lib/slug';
 import { persistAudios } from '@/lib/audio-storage';
 import { sanitizeAudios, legacyFieldsFromAudios } from '@/lib/exhibit-audio';
 import { Prisma } from '@prisma/client';
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
           create: translations.map((t: any) => {
             const langCode = t.language_code || 'vi';
             const name = t.name || viName;
-            const tSlug = t.slug || (name ? generateSlug(name, langCode) : null);
+            const tSlug = normalizeSlug(t.slug, langCode, name) || null;
             return {
               language_code: langCode,
               name,

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { normalizeSlug } from "@/lib/slug";
 import { checkAdmin } from "@/lib/auth";
 
 export async function GET(request: Request) {
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
         category_id: category.id,
         language_code: t.language_code,
         name: t.name,
-        slug: t.slug,
+        slug: normalizeSlug(t.slug, t.language_code, t.name),
       }));
 
       await tx.category_Translation.createMany({

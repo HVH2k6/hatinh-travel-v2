@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { normalizeSlug } from "@/lib/slug";
 import { checkAdmin } from "@/lib/auth";
 
 // Lấy danh sách Type
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
         type_id: type.id,
         language_code: t.language_code,
         name: t.name,
-        slug: t.slug,
+        slug: normalizeSlug(t.slug, t.language_code, t.name),
       }));
 
       await tx.attraction_Type_Translation.createMany({

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkAdmin } from '@/lib/auth';
-import { generateSlug } from '@/lib/slug';
+import { normalizeSlug } from '@/lib/slug';
 
 const forbidden = () =>
   NextResponse.json({ success: false, message: 'Forbidden: Bạn không có quyền truy cập.' }, { status: 403 });
@@ -50,9 +50,9 @@ export async function POST(request: Request) {
     // Tìm slug chính nếu chưa có (ưu tiên tiếng Việt hoặc translation đầu tiên)
     const viTrans = translations.find((t: any) => t.language_code === 'vi') || translations[0];
     const finalRootSlug =
-      rootSlug ||
-      viTrans?.slug ||
-      (viTrans?.name ? generateSlug(viTrans.name, viTrans.language_code || 'vi') : null);
+      normalizeSlug(rootSlug, viTrans?.language_code || 'vi') ||
+      normalizeSlug(viTrans?.slug, viTrans?.language_code || 'vi', viTrans?.name) ||
+      null;
 
     if (!finalRootSlug) {
       return NextResponse.json({ success: false, message: 'Slug hoặc tên lễ hội không được để trống' }, { status: 400 });
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
         translations: {
           create: translations.map((t: any) => {
             const langCode = t.language_code || 'vi';
-            const tSlug = t.slug || (t.name ? generateSlug(t.name, langCode) : null);
+            const tSlug = normalizeSlug(t.slug, langCode, t.name) || null;
             return {
               language_code: langCode,
               name: t.name,

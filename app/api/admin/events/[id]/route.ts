@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkAdmin } from '@/lib/auth';
-import { generateSlug } from '@/lib/slug';
+import { normalizeSlug } from '@/lib/slug';
 
 const forbidden = () => NextResponse.json({ success: false, message: 'Forbidden' }, { status: 403 });
 
@@ -49,10 +49,10 @@ export async function PUT(
     } = body;
 
     // Tìm slug gốc cập nhật nếu có
-    let finalRootSlug = rootSlug;
+    let finalRootSlug: string | undefined = normalizeSlug(rootSlug, 'vi') || undefined;
     if (!finalRootSlug && Array.isArray(translations)) {
       const viTrans = translations.find((t: any) => t.language_code === 'vi') || translations[0];
-      finalRootSlug = viTrans?.slug || (viTrans?.name ? generateSlug(viTrans.name, viTrans.language_code || 'vi') : undefined);
+      finalRootSlug = normalizeSlug(viTrans?.slug, viTrans?.language_code || 'vi', viTrans?.name) || undefined;
     }
 
     // Cập nhật thông tin chính
@@ -76,7 +76,7 @@ export async function PUT(
     if (Array.isArray(translations)) {
       for (const t of translations) {
         const langCode = t.language_code || 'vi';
-        const tSlug = t.slug || (t.name ? generateSlug(t.name, langCode) : null);
+        const tSlug = normalizeSlug(t.slug, langCode, t.name) || null;
 
         await prisma.event_Translation.upsert({
           where: {

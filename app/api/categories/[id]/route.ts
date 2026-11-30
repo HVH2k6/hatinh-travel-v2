@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { normalizeSlug } from "@/lib/slug";
 import { checkAdmin } from "@/lib/auth";
 
 export async function GET(
@@ -89,7 +90,7 @@ export async function PUT(
           category_id: id,
           language_code: t.language_code,
           name: t.name,
-          slug: t.slug,
+          slug: normalizeSlug(t.slug, t.language_code, t.name),
         }));
 
         if (translationsData.length > 0) {
