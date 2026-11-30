@@ -317,6 +317,9 @@
     "exhibits": "数字博物馆与展厅",
     "exhibits_desc": "珍贵文物、历史瑰宝与AI语音解说",
     "market_desc": "向本地商家购买特产",
+    "services_desc": "住宿、餐饮、交通及旅游套餐",
+    "tour_guides": "导游",
+    "tour_guides_desc": "预约熟悉河静的本地导游",
     "community": "社区"
   },
   "footer": {

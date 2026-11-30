@@ -9,6 +9,7 @@ import { cache } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { JsonLd } from '@/components/seo/json-ld';
 import { absoluteImage, breadcrumbLd, buildMetadata, localizedUrl, toPlainText } from '@/lib/seo';
+import { decodeSlug } from '@/lib/decode-slug';
 
 // link_video có thể là URL hoặc nguyên thẻ <iframe>: lọc iframe, chỉ nhận URL https.
 function normalizeVideo(value: string | null): string | null {
@@ -95,7 +96,7 @@ const pathsFor = (slugs: Record<string, string> | undefined, own: string) =>
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, slug } = await params;
-  const art = await getCulturalArtDetail(decodeURIComponent(slug), locale);
+  const art = await getCulturalArtDetail(decodeSlug(slug), locale);
   if (!art) return { title: 'Not found', robots: { index: false } };
 
   const fallback = locale === 'vi' ? 'Khám phá văn hoá nghệ thuật Hà Tĩnh' : 'Discover the arts and culture of Ha Tinh';
@@ -111,7 +112,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CulturalArtDetailPage({ params }: PageProps) {
   const { locale, slug } = await params;
-  const data = await getCulturalArtDetail(decodeURIComponent(slug), locale);
+  const data = await getCulturalArtDetail(decodeSlug(slug), locale);
   if (!data) notFound();
 
   const t = await getTranslations({ locale, namespace: 'nav' });

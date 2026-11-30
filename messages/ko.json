@@ -317,6 +317,9 @@
     "exhibits": "디지털 박물관 & 전시관",
     "exhibits_desc": "귀중한 유물, 역사적 보물 및 AI 음성 해설",
     "market_desc": "현지 판매자에게 특산품 구매",
+    "services_desc": "숙박, 식음, 교통, 패키지 투어",
+    "tour_guides": "투어 가이드",
+    "tour_guides_desc": "하띤을 잘 아는 현지 가이드 예약",
     "community": "커뮤니티"
   },
   "footer": {

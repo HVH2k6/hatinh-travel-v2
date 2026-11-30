@@ -10,10 +10,11 @@ import { JsonLd } from '@/components/seo/json-ld';
 import { getServicesForSpecialty } from '@/lib/data/services';
 import { RelatedServicesSection } from '@/components/services/RelatedServicesSection';
 import { absoluteImage, breadcrumbLd, buildMetadata, localizedUrl, toPlainText } from '@/lib/seo';
+import { decodeSlug } from '@/lib/decode-slug';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
-  const specialty = await getData(decodeURIComponent(slug), locale);
+  const specialty = await getData(decodeSlug(slug), locale);
   if (!specialty) return { title: 'Not found', robots: { index: false } };
 
   const fallback = locale === 'vi' ? 'Khám phá đặc sản địa phương tại Hà Tĩnh' : 'Discover local specialties in Ha Tinh';
@@ -111,7 +112,7 @@ interface PageProps {
 
 export default async function LocalSpecialtyDetailPage({ params }: PageProps) {
   const { locale, slug } = await params;
-  const item = await getData(decodeURIComponent(slug), locale);
+  const item = await getData(decodeSlug(slug), locale);
   if (!item) notFound();
 
   const [t, whereToEat] = await Promise.all([

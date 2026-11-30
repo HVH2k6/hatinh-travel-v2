@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import prisma from '@/lib/prisma';
+import { decodeSlug } from '@/lib/decode-slug';
 import { isUuid } from '@/lib/favorites';
 import { Link } from '@/i18n/navigation';
 import { ChevronRight, ShieldCheck, Star, Languages, MapPin, Award, CheckCircle2 } from 'lucide-react';
@@ -16,7 +17,7 @@ interface Props {
 // Cột id là UUID: chỉ so khớp id khi tham số đúng định dạng UUID, nếu không Postgres báo lỗi P2007.
 // cache() để generateMetadata và trang dùng chung một truy vấn trong cùng request.
 const getGuide = cache(async (slugOrId: string) => {
-  const slug = decodeURIComponent(slugOrId);
+  const slug = decodeSlug(slugOrId);
   return prisma.guide_Profile.findFirst({
     where: {
       OR: isUuid(slug) ? [{ slug }, { id: slug }] : [{ slug }],

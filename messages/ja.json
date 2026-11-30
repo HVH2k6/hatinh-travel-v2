@@ -317,6 +317,9 @@
     "exhibits": "デジタル博物館＆展示室",
     "exhibits_desc": "貴重な文化財、歴史遺産とAI音声解説",
     "market_desc": "地元の店から名産品を購入",
+    "services_desc": "宿泊、飲食、交通、ツアーパッケージ",
+    "tour_guides": "ツアーガイド",
+    "tour_guides_desc": "河静を知り尽くした地元ガイドを予約",
     "community": "コミュニティ"
   },
   "footer": {

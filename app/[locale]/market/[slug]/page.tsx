@@ -11,10 +11,11 @@ import { cache } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { JsonLd } from '@/components/seo/json-ld';
 import { aggregateRatingLd, absoluteImage, breadcrumbLd, buildMetadata, localizedUrl, toPlainText } from '@/lib/seo';
+import { decodeSlug } from '@/lib/decode-slug';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug: string }> }): Promise<Metadata> {
   const { locale, slug } = await params;
-  const shopRes = await fetchShopDetail(decodeURIComponent(slug), locale);
+  const shopRes = await fetchShopDetail(decodeSlug(slug), locale);
   if (!shopRes?.success || !shopRes.data) return { title: 'Not found', robots: { index: false } };
 
   const shop = shopRes.data;
@@ -144,7 +145,7 @@ async function fetchShopProducts(shopId: string, locale: string): Promise<any | 
 export default async function ShopDetailPage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
 
-  const shopRes = await fetchShopDetail(decodeURIComponent(slug), locale);
+  const shopRes = await fetchShopDetail(decodeSlug(slug), locale);
   if (!shopRes || !shopRes.success || !shopRes.data) return notFound();
 
   const [productsRes, t] = await Promise.all([

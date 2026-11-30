@@ -296,7 +296,12 @@
     "events_desc": "Traditioneller Festivalkalender",
     "exhibits": "Digitales Museum & Ausstellungen",
     "exhibits_desc": "Wertvolle Artefakte, historische Schätze & KI-Audioguide",
-    "market_desc": "Spezialitäten von lokalen Händlern kaufen"
+    "market_desc": "Spezialitäten von lokalen Händlern kaufen",
+    "services": "Reisedienstleistungen",
+    "services_desc": "Unterkunft, Gastronomie, Transport & Reisepakete",
+    "tour_guides": "Reiseführer",
+    "tour_guides_desc": "Lokale Guides buchen, die Hà Tĩnh kennen",
+    "community": "Community"
   },
   "footer": {
     "tagline": "Ihr Reiseführer für Ha Tinh: Reiseziele, regionale Spezialitäten, Kultur und Marktplatz für lokale Produkte.",

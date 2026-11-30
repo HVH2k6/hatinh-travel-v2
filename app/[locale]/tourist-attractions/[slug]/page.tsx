@@ -10,6 +10,7 @@ import { CheckInPanel } from '@/components/community/CheckInPanel';
 import { QuestionsSection } from '@/components/community/QuestionsSection';
 import { VisitorPhotos } from '@/components/community/VisitorPhotos';
 import { aggregateRatingLd, absoluteImage, breadcrumbLd, buildMetadata, localizedUrl, toPlainText } from '@/lib/seo';
+import { decodeSlug } from '@/lib/decode-slug';
 
 interface PageProps {
   params: Promise<{ locale: string; slug: string }>;
@@ -22,7 +23,7 @@ const pathMap = (slugs: Record<string, string> | undefined, fallbackSlug: string
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale, slug } = await params;
-  const attraction = await getAttractionBySlug(decodeURIComponent(slug), locale);
+  const attraction = await getAttractionBySlug(decodeSlug(slug), locale);
   if (!attraction) return { title: 'Not found', robots: { index: false } };
 
   const fallback = locale === 'vi' ? 'Khám phá địa điểm du lịch tại Hà Tĩnh' : 'Discover tourist attractions in Ha Tinh';
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function AttractionDetailPage({ params }: PageProps) {
   const { locale, slug } = await params;
-  const item = await getAttractionBySlug(decodeURIComponent(slug), locale);
+  const item = await getAttractionBySlug(decodeSlug(slug), locale);
   if (!item) notFound();
 
   const [nearby, t, nearbyServices] = await Promise.all([
