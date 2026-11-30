@@ -29,13 +29,15 @@ interface Props {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale, slug } = await props.params;
   const decodedSlug = decodeURIComponent(slug);
+  const encodedSlug = encodeURIComponent(decodedSlug);
   const t = await getTranslations({ locale, namespace: 'events' });
 
   const event = await prisma.event.findFirst({
     where: {
       OR: [
         { slug: decodedSlug },
-        { translations: { some: { slug: decodedSlug } } },
+        { slug: encodedSlug },
+        { translations: { some: { OR: [{ slug: decodedSlug }, { slug: encodedSlug }] } } },
       ],
       is_active: true,
     },
@@ -64,6 +66,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function EventDetailPage(props: Props) {
   const { locale, slug } = await props.params;
   const decodedSlug = decodeURIComponent(slug);
+  const encodedSlug = encodeURIComponent(decodedSlug);
   const currentYear = new Date().getFullYear();
   const t = await getTranslations({ locale, namespace: 'events' });
 
@@ -71,7 +74,8 @@ export default async function EventDetailPage(props: Props) {
     where: {
       OR: [
         { slug: decodedSlug },
-        { translations: { some: { slug: decodedSlug } } },
+        { slug: encodedSlug },
+        { translations: { some: { OR: [{ slug: decodedSlug }, { slug: encodedSlug }] } } },
       ],
       is_active: true,
     },

@@ -37,9 +37,10 @@ const pathsFor = (slugs: Record<string, string> | undefined, own: string) =>
 import prisma from '@/lib/prisma';
 
 const fetchShopDetail = cache(async function (slug: string, locale: string): Promise<any | null> {
+  const encodedSlug = encodeURIComponent(slug);
   const shop = await prisma.shop.findFirst({
     where: {
-      translations: { some: { slug: slug } },
+      translations: { some: { OR: [{ slug }, { slug: encodedSlug }] } },
       status: 'active'
     },
     include: {

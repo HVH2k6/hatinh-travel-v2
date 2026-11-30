@@ -14,11 +14,13 @@ interface Props {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale, slug } = await props.params;
   const decodedSlug = decodeURIComponent(slug);
+  const encodedSlug = encodeURIComponent(decodedSlug);
   const space = await prisma.exhibit_Space.findFirst({
     where: {
       OR: [
         { slug: decodedSlug },
-        { translations: { some: { slug: decodedSlug } } },
+        { slug: encodedSlug },
+        { translations: { some: { OR: [{ slug: decodedSlug }, { slug: encodedSlug }] } } },
       ],
     },
     include: {
@@ -46,12 +48,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function ExhibitPage(props: Props) {
   const { locale, slug } = await props.params;
   const decodedSlug = decodeURIComponent(slug);
+  const encodedSlug = encodeURIComponent(decodedSlug);
 
   const space = await prisma.exhibit_Space.findFirst({
     where: {
       OR: [
         { slug: decodedSlug },
-        { translations: { some: { slug: decodedSlug } } },
+        { slug: encodedSlug },
+        { translations: { some: { OR: [{ slug: decodedSlug }, { slug: encodedSlug }] } } },
       ],
     },
     include: {

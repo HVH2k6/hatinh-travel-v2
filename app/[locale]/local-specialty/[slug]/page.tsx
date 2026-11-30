@@ -37,8 +37,9 @@ import prisma from "@/lib/prisma";
 
 async function loadData(slug: string, locale: string): Promise<LocalSpecialty | null> {
   try {
+    const encodedSlug = encodeURIComponent(slug);
     const translationWithSlug = await prisma.local_Specialty_Translation.findFirst({
-      where: { slug: slug }
+      where: { OR: [{ slug }, { slug: encodedSlug }] }
     });
 
     if (!translationWithSlug) return null;

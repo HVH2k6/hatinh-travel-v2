@@ -18,9 +18,10 @@ interface Props {
 // cache() để generateMetadata và trang dùng chung một truy vấn trong cùng request.
 const getGuide = cache(async (slugOrId: string) => {
   const slug = decodeSlug(slugOrId);
+  const encodedSlug = encodeURIComponent(slug);
   return prisma.guide_Profile.findFirst({
     where: {
-      OR: isUuid(slug) ? [{ slug }, { id: slug }] : [{ slug }],
+      OR: isUuid(slug) ? [{ slug }, { slug: encodedSlug }, { id: slug }] : [{ slug }, { slug: encodedSlug }],
       is_active: true,
     },
     include: {

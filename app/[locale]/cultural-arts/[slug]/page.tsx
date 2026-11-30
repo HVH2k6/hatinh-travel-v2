@@ -21,8 +21,9 @@ function normalizeVideo(value: string | null): string | null {
 // Hàm Server gọi Database trực tiếp (chuẩn App Router)
 async function loadCulturalArtDetail(slug: string, locale: string): Promise<CulturalArt | null> {
   try {
+    const encodedSlug = encodeURIComponent(slug);
     const translationWithSlug = await prisma.cultural_Art_Translation.findFirst({
-      where: { slug: slug }
+      where: { OR: [{ slug }, { slug: encodedSlug }] }
     });
 
     if (!translationWithSlug) return null;

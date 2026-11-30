@@ -20,8 +20,9 @@ interface PageProps {
 import prisma from '@/lib/prisma';
 
 const fetchProductDetail = cache(async function (slug: string, locale: string): Promise<any | null> {
+  const encodedSlug = encodeURIComponent(slug);
   const product = await prisma.product.findFirst({
-    where: { translations: { some: { slug: slug } }, status: 'active' },
+    where: { translations: { some: { OR: [{ slug }, { slug: encodedSlug }] } }, status: 'active' },
     include: {
       translations: true,
       unit: { include: { translations: true } },

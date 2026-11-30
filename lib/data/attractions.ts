@@ -79,7 +79,12 @@ const detailInclude = {
 
 // Chi tiết theo slug (bất kỳ ngôn ngữ nào). cache() để generateMetadata và page dùng chung 1 query
 export const getAttractionBySlug = cache(async (slug: string, locale: string): Promise<TouristAttraction | null> => {
-  const translation = await prisma.tourist_Attraction_Translation.findFirst({ where: { slug }, select: { attraction_id: true } });
+  // Thử cả slug gốc và encoded (vì slug tiếng không Latin được lưu dạng encoded trong DB)
+  const encodedSlug = encodeURIComponent(slug);
+  const translation = await prisma.tourist_Attraction_Translation.findFirst({
+    where: { OR: [{ slug }, { slug: encodedSlug }] },
+    select: { attraction_id: true }
+  });
   if (!translation) return null;
 
   const row = await prisma.tourist_Attraction.findUnique({
