@@ -13,6 +13,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import { buildMetadata } from '@/lib/seo';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -21,10 +22,7 @@ interface Props {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale } = await props.params;
   const t = await getTranslations({ locale, namespace: 'exhibits' });
-  return {
-    title: `${t('title')} | Ha Tinh Travel`,
-    description: t('subtitle'),
-  };
+  return buildMetadata({ locale, paths: '/exhibits', title: t('title'), description: t('subtitle') });
 }
 
 export default async function ExhibitsListPage(props: Props) {

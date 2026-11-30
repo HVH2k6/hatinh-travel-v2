@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import prisma from '@/lib/prisma';
 import { Sparkles, Compass } from 'lucide-react';
 import { GuidesFilterView, GuideItem } from '@/components/guides/GuidesFilterView';
+import { buildMetadata } from '@/lib/seo';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -12,10 +13,7 @@ interface Props {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale } = await props.params;
   const t = await getTranslations({ locale, namespace: 'tour_guides' });
-  return {
-    title: t('meta_title'),
-    description: t('meta_desc'),
-  };
+  return buildMetadata({ locale, paths: '/guides', title: t('meta_title'), description: t('meta_desc') });
 }
 
 export default async function GuidesPage(props: Props) {

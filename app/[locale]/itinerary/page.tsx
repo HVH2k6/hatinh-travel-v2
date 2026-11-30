@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import ItineraryListClient from '@/components/itinerary/ItineraryListClient';
+import { buildMetadata } from '@/lib/seo';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -10,10 +11,7 @@ interface Props {
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale } = await props.params;
   const t = await getTranslations({ locale, namespace: 'itinerary' });
-  return {
-    title: `${t('title')} | Ha Tinh Travel`,
-    description: t('description'),
-  };
+  return buildMetadata({ locale, paths: '/itinerary', title: t('title'), description: t('description') });
 }
 
 export default async function ItineraryPage() {

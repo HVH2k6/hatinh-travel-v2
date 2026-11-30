@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Sparkles } from 'lucide-react';
 import { listServices } from '@/lib/data/services';
+import { buildMetadata } from '@/lib/seo';
 import { ServicesFilterView } from '@/components/services/ServicesFilterView';
 
 interface Props {
@@ -14,7 +15,7 @@ const KINDS = ['stay', 'food', 'transport', 'tour', 'essential'];
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale } = await props.params;
   const t = await getTranslations({ locale, namespace: 'services' });
-  return { title: t('meta_title'), description: t('meta_desc') };
+  return buildMetadata({ locale, paths: '/services', title: t('meta_title'), description: t('meta_desc') });
 }
 
 export default async function ServicesPage(props: Props) {

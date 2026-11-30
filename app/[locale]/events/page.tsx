@@ -6,6 +6,7 @@ import { getSolarDateFromLunar } from '@/lib/lunar';
 import { Calendar, MapPin, Sparkles, ChevronRight, Moon, Sun } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { buildMetadata } from '@/lib/seo';
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -16,10 +17,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale } = await props.params;
   const t = await getTranslations({ locale, namespace: 'events' });
   const currentYear = new Date().getFullYear();
-  return {
-    title: `${t('title')} | Ha Tinh Travel`,
+  return buildMetadata({
+    locale,
+    paths: '/events',
+    title: t('title'),
     description: t('subtitle', { year: currentYear }),
-  };
+  });
 }
 
 export default async function EventsPage(props: Props) {
