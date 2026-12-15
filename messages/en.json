@@ -359,7 +359,7 @@
     "rating_label": "{avg} out of 5 stars, {count} reviews"
   },
   "homepage": {
-    "eyebrow": "Blue sea · Hong Linh mountains · Nghe Tinh land",
+    "eyebrow": "Blue sea · Hong Linh mountains · Ha Tinh land",
     "search_label": "Where do you want to go?",
     "search_placeholder": "Where to go, what to eat?",
     "search_button": "Search",
@@ -388,7 +388,7 @@
     "specialties_tag": "Food & specialties",
     "specialties_title": "Take the taste of Ha Tinh home",
     "culture_tag": "Culture & arts",
-    "culture_title": "The living heritage of Nghe Tinh",
+    "culture_title": "The living heritage of Ha Tinh",
     "guides_tag": "Travel guides",
     "guides_title": "Tips for your trip",
     "ai_title": "Ask the AI travel assistant",
@@ -422,7 +422,7 @@
     "empty_hint": "Try removing some filters or changing the keyword."
   },
   "pages": {
-    "specialties_desc": "Taste the rich flavours and local produce of the Nghe Tinh region.",
+    "specialties_desc": "Taste the rich flavours and local produce of the Ha Tinh region.",
     "culture_desc": "Discover the heritage, folk arts and cultural beauty of Ha Tinh.",
     "market_desc": "Buy local specialties directly from verified shops.",
     "blog_desc": "Tips, suggested itineraries and travel stories from Ha Tinh.",
