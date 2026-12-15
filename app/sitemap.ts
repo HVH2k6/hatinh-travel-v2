@@ -1,9 +1,12 @@
 import type { MetadataRoute } from 'next';
+import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { LOCALES, localizedUrl, absoluteImage } from '@/lib/seo';
 
-// Sitemap dựng từ DB, làm mới mỗi giờ
-export const revalidate = 3600;
+// Không dựng sẵn lúc build: máy build (vd. Vercel Preview) có thể không kết nối được DB, và sitemap
+// ném lỗi khi DB lỗi nên sẽ làm hỏng cả build. Dựng khi có request, dữ liệu cache 1 giờ bằng unstable_cache
+// (unstable_cache không lưu kết quả khi hàm ném lỗi → không bao giờ cache bản thiếu URL).
+export const dynamic = 'force-dynamic';
 
 type Entry = MetadataRoute.Sitemap[number];
 
@@ -56,7 +59,7 @@ const toSlugMap = (translations: { language_code: string; slug: string }[]) =>
 
 // Lấy dữ liệu có thử lại. Nếu vẫn lỗi thì NÉM LỖI chứ không trả mảng rỗng:
 // trả [] sẽ khiến Next cache một sitemap thiếu URL suốt `revalidate` (đã xảy ra trên production: 79/175 URL).
-// Khi ném lỗi trong lúc revalidate, Next giữ lại bản sitemap đầy đủ trước đó.
+// Khi lỗi, request đó trả 500 (bot sẽ thử lại sau) và không có gì bị cache.
 async function load<T>(label: string, run: () => Promise<T[]>, attempts = 3): Promise<T[]> {
   for (let i = 1; ; i++) {
     try {
@@ -77,7 +80,7 @@ const withRootSlug = (root: string, translations: { language_code: string; slug:
   return map;
 };
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const slugSelect = { select: { language_code: true, slug: true } } as const;
 
   const [attractions, specialties, arts, blogs, shops, products, events, exhibits, services, guides] = await Promise.all([
@@ -175,4 +178,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   });
 
   return [...staticEntries, ...expand([...attractions, ...specialties, ...arts, ...blogs, ...shops, ...products, ...events, ...exhibits, ...services, ...guides])];
+}
+
+const cachedSitemap = unstable_cache(buildSitemap, ['sitemap'], { revalidate: 3600, tags: ['sitemap'] });
+
+export default function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return cachedSitemap();
 }
