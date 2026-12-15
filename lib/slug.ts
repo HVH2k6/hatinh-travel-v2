@@ -1,15 +1,15 @@
 import slugify from 'slugify';
 
 /**
- * Kiểm tra xem chuỗi hoặc mã ngôn ngữ có phải là phi Latin (Hàn, Nhật, Trung, Nga, Thái, Ả Rập...) hay không.
+ * Chuỗi có chứa chữ cái thuộc hệ chữ viết khác Latin (Hàn, Nhật, Trung, Nga, Thái, Ả Rập...) hay không.
+ * Chỉ xét CHỮ CÁI: dấu câu Unicode (– — “ ” ’ …), khoảng trắng, số, emoji không làm chuỗi thành "phi Latin".
+ * Tiếng Việt có dấu thuộc hệ Latin.
+ * `langCode` được giữ cho tương thích nhưng không quyết định kết quả: bản dịch ja/ko/ru... đôi khi vẫn
+ * chứa tên tiếng Việt (chưa dịch), khi đó slug phải là ASCII (vd: nga-ba-dong-loc), không phải "ngã-ba-đồng-lộc".
  */
-export function isNonLatin(text: string, langCode?: string): boolean {
-  if (langCode) {
-    const nonLatinLangs = ['ko', 'ja', 'zh', 'ru', 'th', 'ar', 'hi', 'km', 'my', 'lo'];
-    if (nonLatinLangs.includes(langCode.toLowerCase())) return true;
-  }
-  // Kiểm tra nếu có ký tự nằm ngoài bảng ký tự Latin (kể cả tiếng Việt có dấu)
-  return /[^\u0000-ɏẠ-ỹ\s\d\-_.,!?:;'"()\[\]{}]/u.test(text);
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function isNonLatin(text: string, _langCode?: string): boolean {
+  return /(?!\p{Script=Latin})\p{L}/u.test(text);
 }
 
 /**

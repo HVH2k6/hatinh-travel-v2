@@ -8,6 +8,7 @@ import './globals.css';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { AuthProvider } from '@/providers/auth-provider';
 import prisma from '@/lib/prisma';
+import { getActiveLanguages } from '@/lib/data/languages';
 
 const beVietnam = Be_Vietnam_Pro({
   variable: '--font-be-vietnam',
@@ -62,18 +63,6 @@ async function getMeFromServer() {
     return userWithoutPassword;
   } catch (error) {
     return null;
-  }
-}
-
-async function getActiveLanguages() {
-  try {
-    return await prisma.language.findMany({
-      where: { is_active: true },
-      orderBy: { created_at: "desc" },
-    });
-  } catch (error) {
-    console.error("Lỗi lấy danh sách ngôn ngữ:", error);
-    return [];
   }
 }
 

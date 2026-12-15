@@ -38,7 +38,7 @@ function expand(items: Item[]): Entry[] {
     const languages = Object.fromEntries(
       Object.entries(item.slugs)
         .filter(([locale]) => LOCALES.includes(locale))
-        .map(([locale, slug]) => [locale, localizedUrl(locale, `${item.base}/${slug}`)]),
+        .map(([locale, slug]) => [locale, localizedUrl(locale, `${item.base}/${encodeURIComponent(slug)}`)]),
     );
     return Object.entries(languages).map(([locale]) => ({
       url: languages[locale],
@@ -54,42 +54,55 @@ function expand(items: Item[]): Entry[] {
 const toSlugMap = (translations: { language_code: string; slug: string }[]) =>
   Object.fromEntries(translations.map((t) => [t.language_code, t.slug]));
 
-// Một nguồn dữ liệu lỗi (vd. DB tạm thời không kết nối) không được làm hỏng cả sitemap
-async function safe<T>(label: string, run: () => Promise<T[]>): Promise<T[]> {
-  try {
-    return await run();
-  } catch (error) {
-    console.error(`sitemap: lỗi lấy ${label}`, error);
-    return [];
+// Lấy dữ liệu có thử lại. Nếu vẫn lỗi thì NÉM LỖI chứ không trả mảng rỗng:
+// trả [] sẽ khiến Next cache một sitemap thiếu URL suốt `revalidate` (đã xảy ra trên production: 79/175 URL).
+// Khi ném lỗi trong lúc revalidate, Next giữ lại bản sitemap đầy đủ trước đó.
+async function load<T>(label: string, run: () => Promise<T[]>, attempts = 3): Promise<T[]> {
+  for (let i = 1; ; i++) {
+    try {
+      return await run();
+    } catch (error) {
+      console.error(`sitemap: lỗi lấy ${label} (lần ${i}/${attempts})`, error);
+      if (i >= attempts) throw error;
+      await new Promise((r) => setTimeout(r, 500 * i));
+    }
   }
 }
+
+// Bản dịch có slug riêng thì dùng, không thì dùng slug gốc (Event / Exhibit_Space)
+const withRootSlug = (root: string, translations: { language_code: string; slug: string | null }[]) => {
+  const map: Record<string, string> = {};
+  for (const t of translations) map[t.language_code] = t.slug || root;
+  if (!map.vi) map.vi = root;
+  return map;
+};
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const slugSelect = { select: { language_code: true, slug: true } } as const;
 
-  const [attractions, specialties, arts, blogs, shops, products] = await Promise.all([
-    safe('địa điểm', async () => {
+  const [attractions, specialties, arts, blogs, shops, products, events, exhibits, services, guides] = await Promise.all([
+    load('địa điểm', async () => {
       const rows = await prisma.tourist_Attraction.findMany({
         where: { is_active: true },
         select: { image: true, updated_at: true, translations: slugSelect },
       });
       return rows.map<Item>((r) => ({ base: '/tourist-attractions', updatedAt: r.updated_at, image: r.image, slugs: toSlugMap(r.translations), changeFrequency: 'weekly', priority: 0.8 }));
     }),
-    safe('đặc sản', async () => {
+    load('đặc sản', async () => {
       const rows = await prisma.local_Specialty.findMany({
         where: { status: 'active' },
         select: { image: true, updated_at: true, translations: slugSelect },
       });
       return rows.map<Item>((r) => ({ base: '/local-specialty', updatedAt: r.updated_at, image: r.image, slugs: toSlugMap(r.translations), changeFrequency: 'weekly', priority: 0.7 }));
     }),
-    safe('văn hoá', async () => {
+    load('văn hoá', async () => {
       const rows = await prisma.cultural_Art.findMany({
         where: { is_active: true },
         select: { image: true, updated_at: true, translations: slugSelect },
       });
       return rows.map<Item>((r) => ({ base: '/cultural-arts', updatedAt: r.updated_at, image: r.image, slugs: toSlugMap(r.translations), changeFrequency: 'monthly', priority: 0.7 }));
     }),
-    safe('bài viết', async () => {
+    load('bài viết', async () => {
       const rows = await prisma.blog.findMany({
         where: { is_active: true },
         select: { slug: true, image: true, updated_at: true, translations: slugSelect },
@@ -104,19 +117,55 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.7,
       }));
     }),
-    safe('cửa hàng', async () => {
+    load('cửa hàng', async () => {
       const rows = await prisma.shop.findMany({
         where: { status: 'active' },
         select: { logo_url: true, updated_at: true, translations: slugSelect },
       });
       return rows.map<Item>((r) => ({ base: '/market', updatedAt: r.updated_at, image: r.logo_url, slugs: toSlugMap(r.translations), changeFrequency: 'weekly', priority: 0.5 }));
     }),
-    safe('sản phẩm', async () => {
+    load('sản phẩm', async () => {
       const rows = await prisma.product.findMany({
         where: { status: 'active' },
         select: { updated_at: true, translations: slugSelect },
       });
       return rows.map<Item>((r) => ({ base: '/products', updatedAt: r.updated_at, slugs: toSlugMap(r.translations), changeFrequency: 'weekly', priority: 0.5 }));
+    }),
+    load('lễ hội', async () => {
+      const rows = await prisma.event.findMany({
+        where: { is_active: true },
+        select: { slug: true, image_url: true, updated_at: true, translations: slugSelect },
+      });
+      return rows.map<Item>((r) => ({ base: '/events', updatedAt: r.updated_at, image: r.image_url, slugs: withRootSlug(r.slug, r.translations), changeFrequency: 'monthly', priority: 0.7 }));
+    }),
+    load('không gian trưng bày', async () => {
+      const rows = await prisma.exhibit_Space.findMany({
+        where: { is_active: true },
+        select: { slug: true, cover_image: true, updated_at: true, translations: slugSelect },
+      });
+      return rows.map<Item>((r) => ({ base: '/exhibits', updatedAt: r.updated_at, image: r.cover_image, slugs: withRootSlug(r.slug, r.translations), changeFrequency: 'monthly', priority: 0.6 }));
+    }),
+    load('cơ sở dịch vụ', async () => {
+      const rows = await prisma.service_Provider.findMany({
+        where: { is_active: true },
+        select: { cover_image: true, updated_at: true, translations: slugSelect },
+      });
+      return rows.map<Item>((r) => ({ base: '/services', updatedAt: r.updated_at, image: r.cover_image, slugs: toSlugMap(r.translations), changeFrequency: 'weekly', priority: 0.6 }));
+    }),
+    load('hướng dẫn viên', async () => {
+      const rows = await prisma.guide_Profile.findMany({
+        where: { is_active: true },
+        select: { slug: true, avatar_url: true, updated_at: true },
+      });
+      // Hồ sơ HDV dùng một slug cho mọi ngôn ngữ
+      return rows.map<Item>((r) => ({
+        base: '/guides',
+        updatedAt: r.updated_at,
+        image: r.avatar_url,
+        slugs: Object.fromEntries(LOCALES.map((l) => [l, r.slug])),
+        changeFrequency: 'weekly',
+        priority: 0.6,
+      }));
     }),
   ]);
 
@@ -125,5 +174,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return LOCALES.map((locale) => ({ url: languages[locale], changeFrequency, priority, alternates: { languages } }));
   });
 
-  return [...staticEntries, ...expand([...attractions, ...specialties, ...arts, ...blogs, ...shops, ...products])];
+  return [...staticEntries, ...expand([...attractions, ...specialties, ...arts, ...blogs, ...shops, ...products, ...events, ...exhibits, ...services, ...guides])];
 }

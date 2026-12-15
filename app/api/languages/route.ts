@@ -1,3 +1,5 @@
+import { revalidateTag } from 'next/cache';
+import { LANGUAGES_TAG, LANGUAGES_REVALIDATE } from '@/lib/data/languages';
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { checkAdmin } from "@/lib/auth";
@@ -68,6 +70,7 @@ export async function POST(request: Request) {
         is_active: is_active !== undefined ? is_active : true,
       },
     });
+    revalidateTag(LANGUAGES_TAG, LANGUAGES_REVALIDATE);
 
     return NextResponse.json(
       { success: true, message: "Tạo ngôn ngữ thành công!", data: newLanguage },

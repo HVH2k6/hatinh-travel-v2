@@ -1,3 +1,5 @@
+import { revalidateTag } from 'next/cache';
+import { LANGUAGES_TAG, LANGUAGES_REVALIDATE } from '@/lib/data/languages';
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { checkAdmin } from "@/lib/auth";
@@ -74,6 +76,7 @@ export async function PUT(
         is_active: is_active !== undefined ? is_active : existingLanguage.is_active,
       },
     });
+    revalidateTag(LANGUAGES_TAG, LANGUAGES_REVALIDATE);
 
     return NextResponse.json({
       success: true,
@@ -118,6 +121,7 @@ export async function DELETE(
     await prisma.language.delete({
       where: { code },
     });
+    revalidateTag(LANGUAGES_TAG, LANGUAGES_REVALIDATE);
 
     return NextResponse.json({
       success: true,
