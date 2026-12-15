@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { createClient } from "@supabase/supabase-js";
+import { AccountError, ensureAppUser, normalizeEmail } from "@/lib/account";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { email, password } = body;
+    const { password } = body;
+    const email = typeof body.email === "string" ? normalizeEmail(body.email) : "";
 
     if (!email || !password) {
       return NextResponse.json(
@@ -33,7 +35,15 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Lấy thông tin user từ bảng User (Prisma)
+    // 2. Auth có mà User chưa có → tạo bù hồ sơ cùng id, rồi lấy thông tin user từ bảng User
+    try {
+      await ensureAppUser(authData.user);
+    } catch (e) {
+      if (e instanceof AccountError) {
+        return NextResponse.json({ success: false, message: e.message }, { status: 409 });
+      }
+      throw e;
+    }
     const user = await prisma.user.findUnique({
       where: { id: authData.user.id },
       include: { role: true },

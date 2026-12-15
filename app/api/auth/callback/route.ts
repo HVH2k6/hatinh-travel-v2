@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma';
 import { createClient } from '@/lib/supabase/server';
 import { getSiteOrigin, safeNextPath, setAuthCookies } from '@/lib/auth-session';
 import { routing } from '@/i18n/navigation';
+import { ensureAppUser } from '@/lib/account';
 
 // Ảnh mặc định của cột User.avatar trong schema.prisma
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1472491235688-bdc81a63246e?q=80&w=1170&auto=format&fit=crop';
@@ -47,20 +48,11 @@ export async function GET(request: Request) {
   let user = await prisma.user.findUnique({ where: { id: authUser.id } });
 
   if (!user) {
-    const role = await prisma.role.findFirst({ where: { name: 'User' } });
     try {
-      user = await prisma.user.create({
-        data: {
-          id: authUser.id,
-          email: authUser.email ?? null,
-          username: profile.name || authUser.email?.split('@')[0] || null,
-          ...(profile.avatar ? { avatar: profile.avatar } : {}),
-          roleId: role?.id ?? null,
-          password: null,
-        },
-      });
+      // Tạo hồ sơ User cùng id với tài khoản Auth (Google)
+      user = await ensureAppUser(authUser, { username: profile.name, avatar: profile.avatar });
     } catch (createError) {
-      // Thường do email đã thuộc một tài khoản mật khẩu khác chưa được Supabase gộp
+      // Thường do email đã gắn với một hồ sơ khác id (tài khoản mật khẩu cũ chưa được Supabase gộp)
       console.error('Google callback – không tạo được User:', createError);
       return loginError('google');
     }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkAdmin } from '@/lib/auth';
-import bcrypt from 'bcryptjs';
+import { AccountError, createAccountAsAdmin } from '@/lib/account';
 
 export async function GET(request: Request) {
   try {
@@ -59,22 +59,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, message: 'Email và Password là bắt buộc' }, { status: 400 });
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
-    if (existingUser) {
-      return NextResponse.json({ success: false, message: 'Email này đã tồn tại' }, { status: 400 });
+    if (String(password).length < 6) {
+      return NextResponse.json({ success: false, message: 'Mật khẩu tối thiểu 6 ký tự' }, { status: 400 });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const newUser = await prisma.user.create({
-      data: {
-        username: username || '',
-        email,
-        password: hashedPassword,
-        roleId: roleId || null,
-        status: status !== undefined ? status : true,
+    // Tạo trong Supabase Auth (để đăng nhập được) rồi tạo User cùng id — không lưu mật khẩu ở bảng User
+    let newUser;
+    try {
+      newUser = await createAccountAsAdmin({ email, password, username, roleId, status });
+    } catch (e) {
+      if (e instanceof AccountError) {
+        return NextResponse.json({ success: false, message: e.message }, { status: e.code === 'no_service_key' ? 500 : 400 });
       }
-    });
+      throw e;
+    }
 
     const { password: _, ...userWithoutPassword } = newUser;
 

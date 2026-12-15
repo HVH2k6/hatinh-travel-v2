@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "prisma generate && node scripts/copy-tinymce.mjs"
+    "postinstall": "prisma generate && node scripts/copy-tinymce.mjs",
+    "test:account": "npx tsx --experimental-test-module-mocks --test tests/account.test.mts",
+    "auth:check": "npx tsx --env-file=.env scripts/check-auth-sync.ts"
   },
   "prisma": {
     "seed": "node prisma/seed.mjs"

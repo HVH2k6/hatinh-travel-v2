@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkAdmin } from '@/lib/auth';
-import bcrypt from 'bcryptjs';
+import { AccountError, normalizeEmail, updateAuthCredentials } from '@/lib/account';
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -16,7 +16,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     if (email) {
       const existingUser = await prisma.user.findFirst({
-        where: { email, id: { not: id } }
+        where: { email: { equals: normalizeEmail(email), mode: 'insensitive' }, id: { not: id } }
       });
       if (existingUser) {
         return NextResponse.json({ success: false, message: 'Email này đã tồn tại ở tài khoản khác' }, { status: 400 });
@@ -25,12 +25,27 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 
     const updateData: any = {};
     if (username !== undefined) updateData.username = username;
-    if (email !== undefined) updateData.email = email;
+    if (email) updateData.email = normalizeEmail(email);
     if (roleId !== undefined) updateData.roleId = roleId || null;
     if (status !== undefined) updateData.status = status;
     
-    if (password) {
-      updateData.password = await bcrypt.hash(password, 10);
+    if (password && String(password).length < 6) {
+      return NextResponse.json({ success: false, message: 'Mật khẩu tối thiểu 6 ký tự' }, { status: 400 });
+    }
+
+    // Email / mật khẩu đăng nhập nằm ở Supabase Auth → cập nhật ở đó trước (bảng User không lưu mật khẩu)
+    const current = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+    if (!current) {
+      return NextResponse.json({ success: false, message: 'Không tìm thấy tài khoản' }, { status: 404 });
+    }
+    const emailChanged = !!email && normalizeEmail(email) !== (current.email ?? '').toLowerCase();
+    try {
+      await updateAuthCredentials(id, { email: emailChanged ? email : undefined, password: password || undefined });
+    } catch (e) {
+      if (e instanceof AccountError) {
+        return NextResponse.json({ success: false, message: e.message }, { status: e.code === 'no_service_key' ? 500 : 400 });
+      }
+      throw e;
     }
 
     updateData.updatedAt = new Date();

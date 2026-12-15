@@ -4,13 +4,15 @@ import { cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { createClient } from '@supabase/supabase-js';
 import { createStatelessSupabase, getSiteOrigin, setAuthCookies } from '@/lib/auth-session';
+import { AccountError, ensureAppUser, isExistingAuthUser, normalizeEmail, rollbackAuthUser } from '@/lib/account';
 
 export async function handleServerLogin(
   data: { email: string; password: string; remember?: boolean },
   currentLang: string
 ) {
   try {
-    const { email, password, remember = true } = data;
+    const { password, remember = true } = data;
+    const email = data.email ? normalizeEmail(data.email) : '';
     if (!email || !password) {
       return { success: false, error: 'Email và mật khẩu là bắt buộc.' };
     }
@@ -29,6 +31,13 @@ export async function handleServerLogin(
       return { success: false, error: 'Tài khoản hoặc mật khẩu không chính xác.' };
     }
 
+    // Auth có mà User chưa có (vd. lần đăng ký trước lỗi giữa chừng) → tạo bù hồ sơ cùng id
+    try {
+      await ensureAppUser(authData.user);
+    } catch (e) {
+      if (e instanceof AccountError) return { success: false, error: e.message };
+      throw e;
+    }
     const user = await prisma.user.findUnique({
       where: { id: authData.user.id },
       include: { role: true },
@@ -56,13 +65,14 @@ export async function handleServerRegister(
   currentLang: string
 ) {
   try {
-    const { email, password, username } = data;
+    const { password, username } = data;
+    const email = data.email ? normalizeEmail(data.email) : '';
     if (!email || !password || password.length < 6) {
       return { success: false, error: 'Email hoặc mật khẩu không hợp lệ.' };
     }
 
     // Kiểm tra trùng email trước khi tạo tài khoản Supabase để không để lại tài khoản thừa
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } });
     if (existingUser) {
       return { success: false, error: "Email đã được sử dụng trong hệ thống." };
     }
@@ -82,19 +92,19 @@ export async function handleServerRegister(
       return { success: false, error: authError?.message || "Đăng ký Supabase thất bại." };
     }
 
-    const role = await prisma.role.findFirst({
-      where: { name: "User" },
-    });
+    // Email đã có trong Supabase Auth (Supabase trả về user giả, id không thật) → KHÔNG tạo User với id này
+    if (isExistingAuthUser(authData.user)) {
+      return { success: false, error: 'Email đã được đăng ký. Hãy đăng nhập hoặc dùng "Quên mật khẩu".' };
+    }
 
-    await prisma.user.create({
-      data: {
-        id: authData.user.id,
-        email,
-        username: username || null,
-        roleId: role?.id || null,
-        password: null,
-      },
-    });
+    // Hồ sơ User dùng CHUNG id với tài khoản Auth; lỗi → xoá tài khoản Auth vừa tạo (nếu có service_role)
+    try {
+      await ensureAppUser(authData.user, { username });
+    } catch (e) {
+      await rollbackAuthUser(authData.user.id);
+      if (e instanceof AccountError) return { success: false, error: e.message };
+      throw e;
+    }
 
     // Có session ngay = project Supabase tắt bước xác nhận email
     return {
