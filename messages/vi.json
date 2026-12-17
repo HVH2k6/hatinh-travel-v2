@@ -1036,7 +1036,9 @@
     "approved_hint_shop": "Cửa hàng của bạn đã được kích hoạt trên Chợ đặc sản.",
     "resubmit": "Sửa và nộp lại",
     "document": "Giấy tờ",
-    "manage_services": "Quản lý cơ sở dịch vụ →"
+    "manage_services": "Quản lý cơ sở dịch vụ →",
+    "manage_shop": "Quản lý cửa hàng & sản phẩm →",
+    "manage_bookings": "Xem lịch hẹn →"
   },
   "bookings": {
     "title": "Lịch hẹn & Đặt chỗ",

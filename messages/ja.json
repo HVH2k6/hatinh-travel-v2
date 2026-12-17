@@ -1044,7 +1044,9 @@
     "approved_hint_shop": "あなたの店舗はマーケットで有効になりました。",
     "resubmit": "修正して再申請",
     "document": "書類",
-    "manage_services": "サービスを管理 →"
+    "manage_services": "サービスを管理 →",
+    "manage_shop": "ショップと商品を管理 →",
+    "manage_bookings": "予約を見る →"
   },
   "bookings": {
     "title": "予約",

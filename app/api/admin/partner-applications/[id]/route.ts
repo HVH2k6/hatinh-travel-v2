@@ -4,6 +4,7 @@ import { checkAdmin } from '@/lib/auth';
 import { createNotification } from '@/lib/notifications';
 import { isUuid } from '@/lib/favorites';
 import { generateSlug } from '@/lib/slug';
+import { createShopForApplication } from '@/lib/seller/ensure-shop';
 
 class AlreadyApprovedError extends Error {}
 
@@ -78,19 +79,7 @@ export async function PUT(request: Request, context: Context) {
 
         // 2. Cửa hàng (Shop): mỗi user một cửa hàng
         if (type === 'shop') {
-          const existingShop = await tx.shop.findUnique({ where: { user_id: application.user_id } });
-          if (!existingShop) {
-            await tx.shop.create({
-              data: {
-                user_id: application.user_id,
-                phone_number: application.phone_number,
-                status: 'active',
-                translations: {
-                  create: { language_code: 'vi', name: application.shop_name, slug, description: application.description },
-                },
-              },
-            });
-          }
+          await createShopForApplication(tx, application);
         }
 
         // 3. Cơ sở dịch vụ (Service Provider): tạo cơ sở công khai ngay lập tức

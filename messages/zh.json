@@ -1044,7 +1044,9 @@
     "approved_hint_shop": "您的店铺已在特产市场上线。",
     "resubmit": "修改后重新提交",
     "document": "证件",
-    "manage_services": "管理您的服务 →"
+    "manage_services": "管理您的服务 →",
+    "manage_shop": "管理店铺和商品 →",
+    "manage_bookings": "查看预约 →"
   },
   "bookings": {
     "title": "预约与订单",

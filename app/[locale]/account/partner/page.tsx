@@ -24,6 +24,13 @@ const STATUS_STYLE: Record<string, { icon: typeof Clock; cls: string }> = {
 
 type Doc = { path?: string; name?: string };
 
+// Lối vào trang quản lý cho từng loại hồ sơ đã duyệt
+const MANAGE_LINKS: Record<string, { href: string; label: string }> = {
+  service: { href: '/account/services', label: 'manage_services' },
+  shop: { href: '/seller', label: 'manage_shop' },
+  guide: { href: '/account/bookings', label: 'manage_bookings' },
+};
+
 export default async function AccountPartnerPage(props: Props) {
   const { locale } = await props.params;
   const userId = await checkUser();
@@ -128,9 +135,9 @@ export default async function AccountPartnerPage(props: Props) {
                   </p>
                 )}
                 {status === 'approved' && <p className="text-sm text-emerald-700">{t(`approved_hint_${type}`)}</p>}
-                {status === 'approved' && type === 'service' && (
-                  <Link href="/account/services" className="inline-block text-sm font-semibold text-orange-600 hover:underline">
-                    {t('manage_services')}
+                {status === 'approved' && MANAGE_LINKS[type] && (
+                  <Link href={MANAGE_LINKS[type].href} className="inline-block text-sm font-semibold text-orange-600 hover:underline">
+                    {t(MANAGE_LINKS[type].label)}
                   </Link>
                 )}
                 {status === 'rejected' && !hasPending && (

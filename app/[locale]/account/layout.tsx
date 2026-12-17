@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 import { redirect } from '@/i18n/navigation';
 import { checkUser } from '@/lib/auth';
-import prisma from '@/lib/prisma';
 import { PageHeader } from '@/components/layout/page-header';
 import { AccountNav } from '@/components/account/account-nav';
 import { canCreateService } from '@/lib/partner/services';
+import { getOrRepairShop } from '@/lib/seller/ensure-shop';
 
 export default async function AccountLayout({
   children,
@@ -24,7 +24,7 @@ export default async function AccountLayout({
   const [t, servicePartner, shop] = await Promise.all([
     getTranslations('account'),
     canCreateService(userId!),
-    prisma.shop.findUnique({ where: { user_id: userId! }, select: { id: true, status: true } }),
+    getOrRepairShop(userId!),
   ]);
 
   const hasSeller = !!shop && shop.status === 'active';

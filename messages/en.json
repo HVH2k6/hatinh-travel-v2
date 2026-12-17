@@ -1035,7 +1035,9 @@
     "approved_hint_shop": "Your shop is now active in the Market.",
     "resubmit": "Edit and resubmit",
     "document": "Document",
-    "manage_services": "Manage your services →"
+    "manage_services": "Manage your services →",
+    "manage_shop": "Manage your shop & products →",
+    "manage_bookings": "View bookings →"
   },
   "bookings": {
     "title": "Bookings",

@@ -1044,7 +1044,9 @@
     "approved_hint_shop": "상점이 마켓에서 활성화되었습니다.",
     "resubmit": "수정 후 다시 신청",
     "document": "서류",
-    "manage_services": "서비스 관리 →"
+    "manage_services": "서비스 관리 →",
+    "manage_shop": "상점 및 상품 관리 →",
+    "manage_bookings": "예약 보기 →"
   },
   "bookings": {
     "title": "예약",
