@@ -224,7 +224,8 @@
     "no_description": "The store owner hasn't updated the description yet.",
     "address_title": "Store Address",
     "map_syncing": "Map data is being synchronized...",
-    "products_title": "Featured Specialty Products"
+    "products_title": "Featured Specialty Products",
+    "address_missing": "Address not provided yet"
   },
   "product_detail": {
     "back_button": "Back",

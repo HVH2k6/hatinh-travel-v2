@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Save, Store, Package, Settings as SettingsIcon } from 'lucide-react';
+import { Loader2, Save, Store, Package, Settings as SettingsIcon, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,9 +19,17 @@ interface SellerSettingsData {
   return_policy: string;
   logo_url: string;
   cover_image_url: string;
+  ward_code: number | null;
+  address_detail: string;
 }
 
-export function SellerSettingsClient({ initialData }: { initialData: SellerSettingsData }) {
+interface WardOption {
+  code: number;
+  name: string;
+  district_name: string | null;
+}
+
+export function SellerSettingsClient({ initialData, wards }: { initialData: SellerSettingsData; wards: WardOption[] }) {
   const [formData, setFormData] = useState(initialData);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -29,6 +37,15 @@ export function SellerSettingsClient({ initialData }: { initialData: SellerSetti
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Địa chỉ: chỉ gửi khi đã nhập; đã nhập thì cần đủ phường/xã và chi tiết
+    const { ward_code, address_detail, ...rest } = formData;
+    const hasAddress = !!ward_code || !!address_detail.trim();
+    if (hasAddress && (!ward_code || address_detail.trim().length < 2)) {
+      setActiveTab('info');
+      setMessage({ type: 'error', text: 'Địa chỉ cần có cả phường/xã và địa chỉ chi tiết (số nhà, đường, thôn).' });
+      return;
+    }
+
     setLoading(true);
     setMessage(null);
 
@@ -36,7 +53,7 @@ export function SellerSettingsClient({ initialData }: { initialData: SellerSetti
       const res = await fetch('/api/seller/shop/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(hasAddress ? { ...rest, ward_code, address_detail: address_detail.trim() } : rest),
       });
 
       const data = await res.json();
@@ -117,6 +134,53 @@ export function SellerSettingsClient({ initialData }: { initialData: SellerSetti
                 <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
                   <SingleImageField label="Logo" value={formData.logo_url} onChange={(url) => setFormData((f) => ({ ...f, logo_url: url }))} hint="Ảnh vuông" />
                   <SingleImageField label="Ảnh bìa" aspect="wide" value={formData.cover_image_url} onChange={(url) => setFormData((f) => ({ ...f, cover_image_url: url }))} hint="Ảnh ngang, tỉ lệ khoảng 3:1" />
+                </div>
+              </div>
+            </div>
+
+            {/* Địa chỉ: hiện trên thẻ cửa hàng ở Chợ và trang cửa hàng */}
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="mb-1 flex items-center gap-2 text-lg font-semibold text-slate-900">
+                <MapPin className="size-5 text-orange-500" aria-hidden="true" />
+                Địa chỉ cửa hàng
+              </h3>
+              <p className="mb-4 text-sm text-slate-500">Hiển thị trên thẻ cửa hàng ở Chợ và trang cửa hàng của bạn.</p>
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+                <div>
+                  <Label htmlFor="ward_code">Phường / Xã</Label>
+                  <select
+                    id="ward_code"
+                    value={formData.ward_code ?? ''}
+                    onChange={(e) => setFormData({ ...formData, ward_code: e.target.value ? Number(e.target.value) : null })}
+                    className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                  >
+                    <option value="">— Chọn phường / xã —</option>
+                    {Object.entries(
+                      wards.reduce<Record<string, WardOption[]>>((acc, w) => {
+                        (acc[w.district_name || 'Khác'] ||= []).push(w);
+                        return acc;
+                      }, {}),
+                    ).map(([district, list]) => (
+                      <optgroup key={district} label={district}>
+                        {list.map((w) => (
+                          <option key={w.code} value={w.code}>
+                            {w.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="address_detail">Địa chỉ chi tiết</Label>
+                  <Input
+                    id="address_detail"
+                    value={formData.address_detail}
+                    onChange={(e) => setFormData({ ...formData, address_detail: e.target.value })}
+                    placeholder="VD: Số 475 đường Hà Huy Tập"
+                    maxLength={300}
+                    className="mt-1"
+                  />
                 </div>
               </div>
             </div>

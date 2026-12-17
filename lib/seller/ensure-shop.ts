@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { generateSlug } from '@/lib/slug';
+import { matchWard, setShopAddress, stripAdministrative } from '@/lib/shop/address';
 
 type Tx = Prisma.TransactionClient;
 
@@ -9,6 +10,7 @@ interface ShopApplication {
   shop_name: string;
   phone_number: string;
   description: string | null;
+  business_address?: string | null;
 }
 
 /**
@@ -20,7 +22,7 @@ export async function createShopForApplication(tx: Tx, app: ShopApplication) {
   if (existing) return existing;
 
   const slug = `${generateSlug(app.shop_name, 'vi') || 'cua-hang'}-${Date.now().toString().slice(-4)}`;
-  return tx.shop.create({
+  const shop = await tx.shop.create({
     data: {
       user_id: app.user_id,
       phone_number: app.phone_number,
@@ -29,6 +31,20 @@ export async function createShopForApplication(tx: Tx, app: ShopApplication) {
     },
     select: { id: true, status: true },
   });
+  await addressFromApplication(tx, { id: shop.id, address_id: null }, app.business_address);
+  return shop;
+}
+
+/**
+ * Lưu địa chỉ ghi trong hồ sơ vào cửa hàng khi nhận ra được phường/xã. Không nhận ra → bỏ qua,
+ * người bán tự chọn ở Cài đặt cửa hàng. Trả về true nếu đã lưu.
+ */
+export async function addressFromApplication(tx: Tx, shop: { id: string; address_id: string | null }, text: string | null | undefined) {
+  if (!text?.trim()) return false;
+  const ward = matchWard(text, await tx.ward.findMany({ select: { code: true, name: true } }));
+  if (!ward) return false;
+  await setShopAddress(tx, shop, { ward_code: ward.code, detail: stripAdministrative(text, ward.name) });
+  return true;
 }
 
 /**
@@ -42,7 +58,7 @@ export async function getOrRepairShop(userId: string) {
   const app = await prisma.seller_Application.findFirst({
     where: { user_id: userId, status: 'approved', OR: [{ type: 'shop' }, { type: null }] },
     orderBy: { updated_at: 'desc' },
-    select: { user_id: true, shop_name: true, phone_number: true, description: true },
+    select: { user_id: true, shop_name: true, phone_number: true, description: true, business_address: true },
   });
   if (!app) return null;
 

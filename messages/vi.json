@@ -173,7 +173,8 @@
     "no_description": "Chủ cửa hàng chưa cập nhật bài viết giới thiệu chi tiết.",
     "address_title": "Địa chỉ cửa hàng",
     "map_syncing": "Bản đồ số đang được đồng bộ...",
-    "products_title": "Sản phẩm đặc sản đang bán"
+    "products_title": "Sản phẩm đặc sản đang bán",
+    "address_missing": "Chưa cập nhật địa chỉ"
   },
   "product_detail": {
     "back_button": "Quay lại",

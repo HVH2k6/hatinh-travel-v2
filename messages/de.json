@@ -224,7 +224,8 @@
     "no_description": "Der Verkäufer hat noch keine detaillierte Beschreibung hinzugefügt.",
     "address_title": "Adresse des Geschäfts",
     "map_syncing": "Digitale Karte wird synchronisiert...",
-    "products_title": "Angebotene Spezialitäten"
+    "products_title": "Angebotene Spezialitäten",
+    "address_missing": "Adresse noch nicht angegeben"
   },
   "product_detail": {
     "back_button": "Zurück",

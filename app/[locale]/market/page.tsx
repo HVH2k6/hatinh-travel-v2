@@ -7,6 +7,7 @@ import { MarketSellerCta } from '@/components/shop/market-seller-cta';
 import { EmptyState } from '@/components/layout/empty-state';
 
 import prisma from '@/lib/prisma';
+import { shopLocation } from '@/lib/shop/address';
 import { buildMetadata } from '@/lib/seo';
 
 async function fetchShops(locale: string): Promise<IGetShopsResponse | null> {
@@ -40,7 +41,6 @@ async function fetchShops(locale: string): Promise<IGetShopsResponse | null> {
 
     const shops = dbShops.map((s: any) => {
       const translation = s.translations.find((t: any) => t.language_code === locale) || s.translations.find((t: any) => t.language_code === 'vi') || s.translations[0];
-      const addrTrans = s.address?.translations.find((t: any) => t.language_code === locale) || s.address?.translations.find((t: any) => t.language_code === 'vi');
 
       return {
         id: s.id,
@@ -53,11 +53,7 @@ async function fetchShops(locale: string): Promise<IGetShopsResponse | null> {
         rating: reviewMap.get(s.id)?._avg?.rating || 0,
         total_reviews: reviewMap.get(s.id)?._count?.rating || 0,
         views: s.views || 0,
-        location: {
-          address_detail: addrTrans?.detail || '',
-          ward_name: s.address?.ward?.name || '',
-          map_url: s.address?.map_url || null,
-        },
+        location: shopLocation(s.address, locale),
         created_at: s.created_at ? s.created_at.toISOString() : new Date().toISOString()
       };
     });

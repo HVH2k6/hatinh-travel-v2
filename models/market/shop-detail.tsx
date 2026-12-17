@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations, useLocale } from 'next-intl';
+import { formatShopAddress } from '@/lib/shop/address';
 import { Button } from '@/components/ui/button';
 import { IShop } from '@/interface/IShop';
 import { IGetShopProductsResponse } from '@/interface/IProduct';
@@ -219,9 +220,11 @@ export default function ShopDetailClient({
 
             <div className='flex items-start gap-2.5 text-sm font-medium text-slate-600'>
               <MapPin className='w-4 h-4 text-orange-500 shrink-0 mt-0.5' />
-              <span>
-                {shop.location.address_detail}, {shop.location.ward_name}
-              </span>
+              {formatShopAddress(shop.location) ? (
+                <span>{formatShopAddress(shop.location)}</span>
+              ) : (
+                <span className='italic text-slate-400'>{t('address_missing')}</span>
+              )}
             </div>
 
             {/* Nhúng bản đồ Iframe */}

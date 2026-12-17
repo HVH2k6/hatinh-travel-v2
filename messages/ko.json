@@ -224,7 +224,8 @@
     "no_description": "상점 주인이 아직 상세 소개를 등록하지 않았습니다.",
     "address_title": "상점 주소",
     "map_syncing": "지도 데이터를 동기화하는 중...",
-    "products_title": "판매 중인 지역 특산품"
+    "products_title": "판매 중인 지역 특산품",
+    "address_missing": "주소 미등록"
   },
   "product_detail": {
     "back_button": "뒤로",

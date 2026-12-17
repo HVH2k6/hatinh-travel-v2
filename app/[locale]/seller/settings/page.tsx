@@ -17,11 +17,13 @@ export default async function SellerSettingsPage({ params }: { params: Promise<{
     redirect({ href: '/auth/login', locale });
   }
 
+  const wards = await prisma.ward.findMany({ select: { code: true, name: true, district_name: true }, orderBy: [{ district_name: 'asc' }, { name: 'asc' }] });
+
   const shopDetail = await prisma.shop.findUnique({
     where: { id: shop!.id },
     include: {
       translations: { where: { language_code: 'vi' } },
-      address: { include: { translations: { where: { language_code: locale } } } },
+      address: { include: { translations: { where: { language_code: 'vi' } } } },
     },
   });
 
@@ -40,7 +42,9 @@ export default async function SellerSettingsPage({ params }: { params: Promise<{
     return_policy: shopDetail!.return_policy || '',
     logo_url: shopDetail!.logo_url || '',
     cover_image_url: shopDetail!.cover_image_url || '',
+    ward_code: shopDetail!.address?.ward_code ?? null,
+    address_detail: shopDetail!.address?.translations[0]?.detail || shopDetail!.address?.detail || '',
   };
 
-  return <SellerSettingsClient initialData={initialData} />;
+  return <SellerSettingsClient initialData={initialData} wards={wards} />;
 }

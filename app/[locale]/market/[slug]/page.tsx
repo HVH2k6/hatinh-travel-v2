@@ -35,6 +35,7 @@ const pathsFor = (slugs: Record<string, string> | undefined, own: string) =>
     : `/market/${own}`;
 
 import prisma from '@/lib/prisma';
+import { shopLocation } from '@/lib/shop/address';
 
 const fetchShopDetail = cache(async function (slug: string, locale: string): Promise<any | null> {
   const encodedSlug = encodeURIComponent(slug);
@@ -59,7 +60,6 @@ const fetchShopDetail = cache(async function (slug: string, locale: string): Pro
   }).catch(console.error);
 
   const trans = shop.translations.find((t: any) => t.language_code === locale) || shop.translations[0];
-  const addrTrans = shop.address?.translations.find((t: any) => t.language_code === locale) || shop.address?.translations[0];
 
   const reviewStats = await prisma.review.aggregate({
     where: {
@@ -89,11 +89,7 @@ const fetchShopDetail = cache(async function (slug: string, locale: string): Pro
       rating: reviewStats._avg.rating || 0,
       total_reviews: reviewStats._count.rating || 0,
       views: shop.views || 0,
-      location: {
-        address_detail: addrTrans?.detail || '',
-        ward_name: shop.address?.ward?.name || '',
-        map_url: shop.address?.map_url || null,
-      },
+      location: shopLocation(shop.address, locale),
       created_at: shop.created_at,
     }
   };
@@ -167,8 +163,8 @@ export default async function ShopDetailPage({ params }: { params: Promise<{ loc
     email: shop.contact_email,
     address: {
       '@type': 'PostalAddress',
-      streetAddress: shop.location?.address_detail,
-      addressLocality: shop.location?.ward_name,
+      streetAddress: shop.location?.address_detail || undefined,
+      addressLocality: shop.location?.ward_name || undefined,
       addressRegion: 'Hà Tĩnh',
       addressCountry: 'VN',
     },

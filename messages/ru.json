@@ -224,7 +224,8 @@
     "no_description": "Владелец магазина ещё не добавил подробное описание.",
     "address_title": "Адрес магазина",
     "map_syncing": "Синхронизация карты...",
-    "products_title": "Продаваемые местные товары"
+    "products_title": "Продаваемые местные товары",
+    "address_missing": "Адрес не указан"
   },
   "product_detail": {
     "back_button": "Назад",

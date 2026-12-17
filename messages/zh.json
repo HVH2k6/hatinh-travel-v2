@@ -224,7 +224,8 @@
     "no_description": "店主尚未更新详细介绍内容。",
     "address_title": "店铺地址",
     "map_syncing": "地图数据正在同步中...",
-    "products_title": "正在出售的特色产品"
+    "products_title": "正在出售的特色产品",
+    "address_missing": "暂未填写地址"
   },
   "product_detail": {
     "back_button": "返回",

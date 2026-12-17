@@ -224,7 +224,8 @@
     "no_description": "Le propriétaire n'a pas encore ajouté de description.",
     "address_title": "Adresse de la boutique",
     "map_syncing": "Synchronisation de la carte numérique...",
-    "products_title": "Spécialités en vente"
+    "products_title": "Spécialités en vente",
+    "address_missing": "Adresse non renseignée"
   },
   "product_detail": {
     "back_button": "Retour",

@@ -224,7 +224,8 @@
     "no_description": "ショップオーナーはまだ詳細な紹介文を更新していません。",
     "address_title": "ショップ住所",
     "map_syncing": "地図データを同期中...",
-    "products_title": "販売中の特産品"
+    "products_title": "販売中の特産品",
+    "address_missing": "住所未登録"
   },
   "product_detail": {
     "back_button": "戻る",

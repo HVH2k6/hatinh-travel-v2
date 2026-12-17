@@ -10,13 +10,17 @@ import {
   ArrowRight,
   Store,
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { IShop } from '@/interface/IShop';
+import { formatShopAddress } from '@/lib/shop/address';
 
 interface ShopCardProps {
   shop: IShop;
 }
 
 export default function ShopCard({ shop }: ShopCardProps) {
+  const t = useTranslations('shop_detail');
+  const address = formatShopAddress(shop.location);
   return (
     <div className='group relative flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300'>
       {/* 1. Phần hình ảnh Logo (Background hoặc Image tĩnh) */}
@@ -71,9 +75,13 @@ export default function ShopCard({ shop }: ShopCardProps) {
           {/* Địa chỉ */}
           <div className='flex items-start gap-2.5 text-slate-600'>
             <MapPin className='w-4 h-4 shrink-0 text-orange-500 mt-0.5' />
-            <span className='text-sm line-clamp-1'>
-              {shop.location.address_detail}, {shop.location.ward_name}
-            </span>
+            {address ? (
+              <span className='text-sm line-clamp-1' title={address}>
+                {address}
+              </span>
+            ) : (
+              <span className='text-sm italic text-slate-400'>{t('address_missing')}</span>
+            )}
           </div>
 
           {/* Điện thoại */}

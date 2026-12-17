@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { shopLocation } from '@/lib/shop/address';
 
 export async function GET(
   request: Request,
@@ -45,7 +46,6 @@ export async function GET(
     }).catch(console.error);
 
     const trans = shop.translations.find((t: any) => t.language_code === lang) || shop.translations[0];
-    const addrTrans = shop.address?.translations.find((t: any) => t.language_code === lang) || shop.address?.translations[0];
 
     const formattedShop = {
       id: shop.id,
@@ -62,11 +62,7 @@ export async function GET(
       rating: shop.rating ? Number(shop.rating) : 0,
       total_reviews: shop.total_reviews || 0,
       views: shop.views || 0,
-      location: {
-        address_detail: addrTrans?.detail || '',
-        ward_name: shop.address?.ward?.name || '',
-        map_url: shop.address?.map_url || null,
-      },
+      location: shopLocation(shop.address, lang),
       created_at: shop.created_at,
     };
 
