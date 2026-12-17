@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/prisma';
+import { GUIDE_USER_AVATAR, guideAvatarUrl } from '@/lib/guides/avatar';
 import { LOCALES, localizedUrl, absoluteImage } from '@/lib/seo';
 
 // Không dựng sẵn lúc build: máy build (vd. Vercel Preview) có thể không kết nối được DB, và sitemap
@@ -158,13 +159,13 @@ async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     load('hướng dẫn viên', async () => {
       const rows = await prisma.guide_Profile.findMany({
         where: { is_active: true },
-        select: { slug: true, avatar_url: true, updated_at: true },
+        select: { slug: true, avatar_url: true, updated_at: true, ...GUIDE_USER_AVATAR },
       });
       // Hồ sơ HDV dùng một slug cho mọi ngôn ngữ
       return rows.map<Item>((r) => ({
         base: '/guides',
         updatedAt: r.updated_at,
-        image: r.avatar_url,
+        image: guideAvatarUrl(r),
         slugs: Object.fromEntries(LOCALES.map((l) => [l, r.slug])),
         changeFrequency: 'weekly',
         priority: 0.6,

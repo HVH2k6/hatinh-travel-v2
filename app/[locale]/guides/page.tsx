@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import prisma from '@/lib/prisma';
+import { GUIDE_USER_AVATAR, guideAvatarUrl } from '@/lib/guides/avatar';
 import { Sparkles, Compass } from 'lucide-react';
 import { GuidesFilterView, GuideItem } from '@/components/guides/GuidesFilterView';
 import { buildMetadata } from '@/lib/seo';
@@ -23,6 +24,7 @@ export default async function GuidesPage(props: Props) {
   const rawGuides = await prisma.guide_Profile.findMany({
     where: { is_active: true },
     include: {
+      ...GUIDE_USER_AVATAR,
       availabilities: {
         where: { all_day_busy: true },
         select: { date: true },
@@ -58,7 +60,7 @@ export default async function GuidesPage(props: Props) {
       user_id: g.user_id,
       full_name: g.full_name,
       slug: g.slug,
-      avatar_url: g.avatar_url,
+      avatar_url: guideAvatarUrl(g),
       phone: g.phone,
       email: g.email,
       card_number: g.card_number,

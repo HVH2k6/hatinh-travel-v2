@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Image from 'next/image';
+import { GuideAvatar } from '@/components/guides/GuideAvatar';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import {
@@ -262,16 +262,7 @@ export function GuidesFilterView({ initialGuides }: GuidesFilterViewProps) {
                 {/* Header card: Avatar & Thẻ nghề */}
                 <div className="flex items-start gap-4">
                   <div className="relative size-16 shrink-0 overflow-hidden rounded-2xl border-2 border-orange-500/30 bg-slate-100 shadow-xs">
-                    <Image
-                      src={
-                        guide.avatar_url ||
-                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400'
-                      }
-                      alt={guide.full_name}
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                    />
+                    <GuideAvatar src={guide.avatar_url} name={guide.full_name} sizes="64px" />
                   </div>
 
                   <div className="min-w-0 flex-1">

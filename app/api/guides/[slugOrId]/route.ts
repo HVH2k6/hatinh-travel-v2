@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { GUIDE_USER_AVATAR, guideAvatarUrl } from '@/lib/guides/avatar';
 import { isUuid } from '@/lib/favorites';
 
 interface Context {
@@ -17,6 +18,7 @@ export async function GET(request: Request, context: Context) {
         is_active: true,
       },
       include: {
+        ...GUIDE_USER_AVATAR,
         reviews: {
           include: {
             user: {
@@ -42,7 +44,7 @@ export async function GET(request: Request, context: Context) {
       user_id: guide.user_id,
       full_name: guide.full_name,
       slug: guide.slug,
-      avatar_url: guide.avatar_url,
+      avatar_url: guideAvatarUrl(guide),
       phone: guide.phone,
       email: guide.email,
       card_number: guide.card_number,

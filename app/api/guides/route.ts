@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { GUIDE_USER_AVATAR, guideAvatarUrl } from '@/lib/guides/avatar';
 import { checkUser } from '@/lib/auth';
 
 // GET: Danh sách HDV với bộ lọc ngày rảnh, ngôn ngữ, khu vực, chủ đề
@@ -22,6 +23,7 @@ export async function GET(request: Request) {
     let guides = await prisma.guide_Profile.findMany({
       where,
       include: {
+        ...GUIDE_USER_AVATAR,
         availabilities: availableDate
           ? {
               where: {
@@ -90,7 +92,7 @@ export async function GET(request: Request) {
       user_id: g.user_id,
       full_name: g.full_name,
       slug: g.slug,
-      avatar_url: g.avatar_url,
+      avatar_url: guideAvatarUrl(g),
       phone: g.phone,
       email: g.email,
       card_number: g.card_number,

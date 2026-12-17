@@ -1,9 +1,10 @@
 import React, { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import prisma from '@/lib/prisma';
+import { GUIDE_USER_AVATAR, guideAvatarUrl } from '@/lib/guides/avatar';
+import { GuideAvatar } from '@/components/guides/GuideAvatar';
 import { decodeSlug } from '@/lib/decode-slug';
 import { isUuid } from '@/lib/favorites';
 import { Link } from '@/i18n/navigation';
@@ -25,6 +26,7 @@ const getGuide = cache(async (slugOrId: string) => {
       is_active: true,
     },
     include: {
+      ...GUIDE_USER_AVATAR,
       reviews: {
         include: {
           user: {
@@ -102,17 +104,7 @@ export default async function GuideDetailPage(props: Props) {
             {/* Header Profile Box */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm dark:border-stone-800 dark:bg-stone-900">
               <div className="relative size-28 sm:size-32 shrink-0 overflow-hidden rounded-3xl border-4 border-orange-500/20 bg-slate-100 shadow-md">
-                <Image
-                  src={
-                    guide.avatar_url ||
-                    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400'
-                  }
-                  alt={guide.full_name}
-                  fill
-                  sizes="128px"
-                  className="object-cover"
-                  priority
-                />
+                <GuideAvatar src={guideAvatarUrl(guide)} name={guide.full_name} sizes="128px" priority />
               </div>
 
               <div className="space-y-2">

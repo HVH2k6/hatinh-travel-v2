@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { GUIDE_USER_AVATAR, guideAvatarUrl } from '@/lib/guides/avatar';
 import { checkUser } from '@/lib/auth';
 
 // GET: Lấy danh sách "Lịch hẹn của tôi" cho du khách và HDV
@@ -51,6 +52,7 @@ export async function GET(request: Request) {
             slug: true,
             phone: true,
             avatar_url: true,
+            ...GUIDE_USER_AVATAR,
             card_type: true,
           },
         },
@@ -94,7 +96,7 @@ export async function GET(request: Request) {
         name: b.guide.full_name,
         slug: b.guide.slug,
         phone: b.guide.phone,
-        avatar_url: b.guide.avatar_url,
+        avatar_url: guideAvatarUrl(b.guide),
         card_type: b.guide.card_type,
       },
       has_reviewed: !!b.review,
