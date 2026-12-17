@@ -1,88 +1,75 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { requireSeller } from '@/lib/seller/auth';
+import { handleOptions, withCors } from '@/lib/cors';
+import { findOwnProduct, PRODUCT_STATUSES, requireSellerShop, SellerError, sellerErrorResponse, updateProduct } from '@/lib/seller/products';
 
 interface Context {
   params: Promise<{ id: string }>;
 }
 
-/**
- * PATCH /api/seller/products/[id]
- * Update product (toggle featured, change status, etc.)
- */
-export async function PATCH(request: Request, context: Context) {
+const fail = (request: Request, error: unknown) => {
+  const { status, message } = sellerErrorResponse(error);
+  return withCors(NextResponse.json({ success: false, message }, { status }), request);
+};
+
+export async function OPTIONS(request: Request) {
+  return handleOptions(request);
+}
+
+/** GET /api/seller/products/[id] — chi tiết sản phẩm của chính shop */
+export async function GET(request: Request, context: Context) {
   try {
-    const { shop } = await requireSeller();
-    const { id } = await context.params;
-    const body = await request.json();
-
-    // Verify product belongs to seller
-    const product = await prisma.product.findUnique({
-      where: { id },
-      select: { shop_id: true },
-    });
-
-    if (!product || product.shop_id !== shop!.id) {
-      return NextResponse.json({ success: false, message: 'Không tìm thấy sản phẩm' }, { status: 404 });
-    }
-
-    // Update product
-    const updateData: any = {};
-    if (body.is_featured !== undefined) updateData.is_featured = body.is_featured;
-    if (body.status !== undefined) updateData.status = body.status;
-
-    const updated = await prisma.product.update({
-      where: { id },
-      data: { ...updateData, updated_at: new Date() },
-    });
-
-    return NextResponse.json({ success: true, data: updated });
-  } catch (error: any) {
-    if (error.message === 'UNAUTHORIZED') {
-      return NextResponse.json({ success: false, message: 'Vui lòng đăng nhập' }, { status: 401 });
-    }
-    if (error.message === 'NOT_SELLER') {
-      return NextResponse.json({ success: false, message: 'Bạn chưa đăng ký bán hàng' }, { status: 403 });
-    }
-    console.error('Error updating product:', error);
-    return NextResponse.json({ success: false, message: 'Internal Server Error' }, { status: 500 });
+    const shop = await requireSellerShop();
+    const product = await findOwnProduct(shop.id, (await context.params).id);
+    if (!product) throw new SellerError(404, 'Không tìm thấy sản phẩm');
+    return withCors(NextResponse.json({ success: true, data: product }), request);
+  } catch (error) {
+    return fail(request, error);
   }
 }
 
-/**
- * DELETE /api/seller/products/[id]
- * Delete product (or set status to 'deleted')
- */
+/** PUT /api/seller/products/[id] — sửa toàn bộ sản phẩm (web + dashboard) */
+export async function PUT(request: Request, context: Context) {
+  try {
+    const shop = await requireSellerShop();
+    const product = await updateProduct(shop.id, (await context.params).id, await request.json());
+    return withCors(NextResponse.json({ success: true, message: 'Cập nhật sản phẩm thành công', data: product }), request);
+  } catch (error) {
+    return fail(request, error);
+  }
+}
+
+/** PATCH /api/seller/products/[id] — đổi nhanh nổi bật / trạng thái */
+export async function PATCH(request: Request, context: Context) {
+  try {
+    const shop = await requireSellerShop();
+    const { id } = await context.params;
+    if (!(await findOwnProduct(shop.id, id))) throw new SellerError(404, 'Không tìm thấy sản phẩm');
+
+    const body = await request.json().catch(() => ({}));
+    const data: { is_featured?: boolean; status?: string } = {};
+    if (typeof body.is_featured === 'boolean') data.is_featured = body.is_featured;
+    if (body.status !== undefined) {
+      if (!PRODUCT_STATUSES.includes(body.status)) throw new SellerError(400, 'Trạng thái không hợp lệ');
+      data.status = body.status;
+    }
+
+    const updated = await prisma.product.update({ where: { id }, data: { ...data, updated_at: new Date() } });
+    return withCors(NextResponse.json({ success: true, data: updated }), request);
+  } catch (error) {
+    return fail(request, error);
+  }
+}
+
+/** DELETE /api/seller/products/[id] — xoá mềm (status = 'deleted') */
 export async function DELETE(request: Request, context: Context) {
   try {
-    const { shop } = await requireSeller();
+    const shop = await requireSellerShop();
     const { id } = await context.params;
-
-    // Verify product belongs to seller
-    const product = await prisma.product.findUnique({
-      where: { id },
-      select: { shop_id: true },
-    });
-
-    if (!product || product.shop_id !== shop!.id) {
-      return NextResponse.json({ success: false, message: 'Không tìm thấy sản phẩm' }, { status: 404 });
-    }
-
-    // Soft delete: set status to 'deleted' (or hard delete if preferred)
-    await prisma.product.update({
-      where: { id },
-      data: { status: 'deleted', updated_at: new Date() },
-    });
-
-    return NextResponse.json({ success: true, message: 'Đã xoá sản phẩm' });
-  } catch (error: any) {
-    if (error.message === 'UNAUTHORIZED') {
-      return NextResponse.json({ success: false, message: 'Vui lòng đăng nhập' }, { status: 401 });
-    }
-    if (error.message === 'NOT_SELLER') {
-      return NextResponse.json({ success: false, message: 'Bạn chưa đăng ký bán hàng' }, { status: 403 });
-    }
-    console.error('Error deleting product:', error);
-    return NextResponse.json({ success: false, message: 'Internal Server Error' }, { status: 500 });
+    if (!(await findOwnProduct(shop.id, id))) throw new SellerError(404, 'Không tìm thấy sản phẩm');
+    await prisma.product.update({ where: { id }, data: { status: 'deleted', is_featured: false, updated_at: new Date() } });
+    return withCors(NextResponse.json({ success: true, message: 'Đã xoá sản phẩm' }), request);
+  } catch (error) {
+    return fail(request, error);
   }
 }

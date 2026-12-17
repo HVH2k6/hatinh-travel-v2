@@ -52,7 +52,7 @@ export async function loadTargetCards(locale: string, refs: TargetRef[]): Promis
     idsOf('specialty').length ? prisma.local_Specialty.findMany({ where: { id: { in: idsOf('specialty') } }, ...located }) : [],
     idsOf('culture').length ? prisma.cultural_Art.findMany({ where: { id: { in: idsOf('culture') } }, ...located }) : [],
     idsOf('product').length
-      ? prisma.product.findMany({ where: { id: { in: idsOf('product') } }, include: { translations: true, shop: { include: { translations: true } } } })
+      ? prisma.product.findMany({ where: { id: { in: idsOf('product') }, status: 'active' }, include: { translations: true, shop: { include: { translations: true } } } })
       : [],
     idsOf('shop').length
       ? prisma.shop.findMany({ where: { id: { in: idsOf('shop') } }, include: { translations: true, address: { include: { ward: true } } } })

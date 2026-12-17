@@ -554,7 +554,8 @@
     "nav_bookings": "Lịch hẹn & Đặt chỗ",
     "nav_partner": "Hồ sơ đối tác",
     "nav_services": "Cơ sở dịch vụ",
-    "nav_rewards": "Điểm thưởng"
+    "nav_rewards": "Điểm thưởng",
+    "nav_my_shop": "Cửa hàng của tôi"
   },
   "reviews": {
     "title": "Đánh giá",
@@ -1240,6 +1241,8 @@
     "verified_edit_hint": "Lưu ý: đổi loại hình, tên tiếng Việt, địa chỉ hoặc số điện thoại sẽ cần ban quản trị xác thực lại.",
     "err_gallery_full": "Tối đa {max} ảnh.",
     "err_upload": "Không tải được ảnh \"{name}\".",
+    "err_bad_type": "{name}: chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF.",
+    "err_too_large": "{name} vượt quá 10MB.",
     "err_name": "Vui lòng nhập tên cơ sở (tiếng Việt).",
     "err_phone": "Số điện thoại không hợp lệ.",
     "err_address": "Vui lòng nhập địa chỉ cụ thể.",
@@ -1581,5 +1584,11 @@
     "title_placeholder": "Tiêu đề (không bắt buộc)",
     "view_replies": "{count, plural, other {Xem # phản hồi}}",
     "you_and_others": "{count, plural, other {Bạn và # người khác}}"
+  },
+  "market_cta": {
+    "manage": "Quản lý gian hàng",
+    "manage_hint": "Thêm, sửa sản phẩm và cập nhật hồ sơ cửa hàng của bạn.",
+    "open": "Mở gian hàng",
+    "open_hint": "Bạn có đặc sản Hà Tĩnh? Đăng ký mở gian hàng miễn phí trên Chợ."
   }
 }

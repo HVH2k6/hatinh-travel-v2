@@ -11,4 +11,6 @@ avatar:string;
 phoneNumber:string;
 status:boolean;
 roleId:IRole
+role?: IRole | null;
+shop?: { id: string; status: string | null } | null;
 }

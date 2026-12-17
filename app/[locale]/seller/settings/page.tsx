@@ -20,7 +20,7 @@ export default async function SellerSettingsPage({ params }: { params: Promise<{
   const shopDetail = await prisma.shop.findUnique({
     where: { id: shop!.id },
     include: {
-      translations: { where: { language_code: locale } },
+      translations: { where: { language_code: 'vi' } },
       address: { include: { translations: { where: { language_code: locale } } } },
     },
   });

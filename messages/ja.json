@@ -562,7 +562,8 @@
     "nav_bookings": "予約",
     "nav_partner": "パートナー申請",
     "nav_services": "マイサービス",
-    "nav_rewards": "ポイント"
+    "nav_rewards": "ポイント",
+    "nav_my_shop": "マイショップ"
   },
   "reviews": {
     "title": "クチコミ・評価",
@@ -1248,6 +1249,8 @@
     "verified_edit_hint": "注意：種類・ベトナム語名・住所・電話番号を変更すると再認証が必要です。",
     "err_gallery_full": "写真は最大 {max} 枚です。",
     "err_upload": "「{name}」をアップロードできませんでした。",
+    "err_bad_type": "{name}: JPG・PNG・WEBP・GIF 画像のみ対応しています。",
+    "err_too_large": "{name} は 10MB を超えています。",
     "err_name": "ベトナム語の名称を入力してください。",
     "err_phone": "電話番号が正しくありません。",
     "err_address": "詳しい住所を入力してください。",
@@ -1589,5 +1592,11 @@
     "title_placeholder": "タイトル（任意）",
     "view_replies": "{count, plural, other {返信 #件を表示}}",
     "you_and_others": "{count, plural, other {あなたと他#人}}"
+  },
+  "market_cta": {
+    "manage": "ショップを管理",
+    "manage_hint": "商品の追加・編集やショップ情報の更新ができます。",
+    "open": "ショップを開設",
+    "open_hint": "ハティンの特産品を販売しませんか？マーケットに無料でショップを開設できます。"
   }
 }

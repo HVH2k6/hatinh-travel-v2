@@ -16,9 +16,9 @@ export default async function SellerProductsPage({ params }: { params: Promise<{
 
   // Load products
   const products = await prisma.product.findMany({
-    where: { shop_id: shop.id },
+    where: { shop_id: shop.id, status: { not: 'deleted' } },
     orderBy: { created_at: 'desc' },
-    take: 50,
+    take: 200,
     include: {
       translations: { where: { language_code: locale } },
       unit: { include: { translations: { where: { language_code: locale } } } },

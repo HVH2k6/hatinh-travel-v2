@@ -38,7 +38,8 @@ export async function GET() {
     // Lấy thông tin thêm từ bảng User
     const dbUser = await prisma.user.findUnique({
       where: { id: user.id },
-      include: { role: true },
+      // shop: để header hiện lối vào "Cửa hàng của tôi" cho người bán
+      include: { role: true, shop: { select: { id: true, status: true } } },
     });
 
     if (!dbUser) {

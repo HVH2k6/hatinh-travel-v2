@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
+import { IMAGE_ACCEPT, UploadError, uploadImage } from '@/lib/community/upload-image';
 import { useTranslations } from 'next-intl';
 import {
   AlertCircle,
@@ -108,7 +109,7 @@ export function ServiceEditorForm({ mode, serviceId, initial, options }: Props) 
     return options.specialties.filter((s) => !values.related_specialty_ids.includes(s.id) && (!q || s.name.toLowerCase().includes(q))).slice(0, 8);
   }, [options.specialties, specialtyQuery, values.related_specialty_ids]);
 
-  // ---- Ảnh: tải lên qua /api/community/media (ảnh công khai) ----
+  // ---- Ảnh: tải thẳng lên dịch vụ ảnh từ trình duyệt, lỗi thì dự phòng qua server (lib/community/upload-image) ----
   const uploadFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     const room = MAX_GALLERY - values.gallery.length;
@@ -118,18 +119,18 @@ export function ServiceEditorForm({ mode, serviceId, initial, options }: Props) 
     for (const file of list) {
       setUploading((n) => n + 1);
       try {
-        const body = new FormData();
-        body.append('file', file);
-        const res = await fetch('/api/community/media', { method: 'POST', body });
-        const json = await res.json().catch(() => null);
-        if (!res.ok || !json?.success || json.data?.type !== 'image') throw new Error(json?.message);
+        const { url } = await uploadImage(file);
         setValues((v) => ({
           ...v,
-          gallery: [...v.gallery, json.data.url].slice(0, MAX_GALLERY),
-          cover_image: v.cover_image || json.data.url,
+          gallery: [...v.gallery, url].slice(0, MAX_GALLERY),
+          cover_image: v.cover_image || url,
         }));
-      } catch {
-        setNotice({ type: 'error', text: t('err_upload', { name: file.name }) });
+      } catch (e) {
+        const code = e instanceof UploadError ? e.code : 'failed';
+        setNotice({
+          type: 'error',
+          text: code === 'bad_type' ? t('err_bad_type', { name: file.name }) : code === 'too_large' ? t('err_too_large', { name: file.name }) : t('err_upload', { name: file.name }),
+        });
       } finally {
         setUploading((n) => n - 1);
       }
@@ -560,7 +561,7 @@ export function ServiceEditorForm({ mode, serviceId, initial, options }: Props) 
             </button>
           )}
         </div>
-        <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => uploadFiles(e.target.files)} />
+        <input ref={fileRef} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={(e) => uploadFiles(e.target.files)} />
         {err('gallery') && <p className="text-xs font-medium text-red-600">{err('gallery')}</p>}
       </Section>
 

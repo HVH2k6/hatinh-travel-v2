@@ -540,7 +540,8 @@
     "confirm_password": "Confirm new password",
     "change_password": "Change password",
     "password_changed": "Password changed.",
-    "wrong_password": "Current password is incorrect."
+    "wrong_password": "Current password is incorrect.",
+    "nav_my_shop": "ร้านค้าของฉัน"
   },
   "reviews": {
     "title": "รีวิวจากนักท่องเที่ยว",
@@ -801,5 +802,11 @@
     "success_desc": "คำขอของคุณถูกส่งถึง <b>{name}</b> แล้ว ไกด์จะติดต่อกลับเพื่อยืนยันโดยเร็วที่สุด!",
     "booking_code": "รหัสการจองของคุณ",
     "book_another": "จองอีกครั้ง"
+  },
+  "market_cta": {
+    "manage": "จัดการร้านค้า",
+    "manage_hint": "เพิ่มหรือแก้ไขสินค้า และอัปเดตข้อมูลร้านค้าของคุณ",
+    "open": "เปิดร้านค้า",
+    "open_hint": "มีสินค้าพื้นเมืองห่าติ๋ญ? เปิดร้านค้าในตลาดได้ฟรี"
   }
 }

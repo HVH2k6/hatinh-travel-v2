@@ -36,10 +36,10 @@ export default async function SellerStatsPage({ params }: { params: Promise<{ lo
 
   // Load initial stats
   const [totalProducts, activeProducts, featuredProducts, totalProductViews] = await Promise.all([
-    prisma.product.count({ where: { shop_id: shopId } }),
+    prisma.product.count({ where: { shop_id: shopId, status: { not: 'deleted' } } }),
     prisma.product.count({ where: { shop_id: shopId, status: 'active' } }),
     prisma.product.count({ where: { shop_id: shopId, status: 'active', is_featured: true } }),
-    prisma.product.aggregate({ where: { shop_id: shopId }, _sum: { views: true } }),
+    prisma.product.aggregate({ where: { shop_id: shopId, status: { not: 'deleted' } }, _sum: { views: true } }),
   ]);
 
   const topViewedProducts = await prisma.product.findMany({

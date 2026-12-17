@@ -9,7 +9,9 @@
     "lint": "eslint",
     "postinstall": "prisma generate && node scripts/copy-tinymce.mjs",
     "test:account": "npx tsx --experimental-test-module-mocks --test tests/account.test.mts",
-    "auth:check": "npx tsx --env-file=.env scripts/check-auth-sync.ts"
+    "auth:check": "npx tsx --env-file=.env scripts/check-auth-sync.ts",
+    "test:seller": "npx tsx --experimental-test-module-mocks --test tests/seller-products.test.mts",
+    "test": "npx tsx --experimental-test-module-mocks --test tests/*.test.mts"
   },
   "prisma": {
     "seed": "node prisma/seed.mjs"

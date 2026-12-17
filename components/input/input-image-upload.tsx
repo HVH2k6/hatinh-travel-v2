@@ -5,7 +5,7 @@ import { Trash2, Loader2, UploadCloud } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
-import axios from 'axios';
+import { IMAGE_ACCEPT, UploadError, uploadImage } from '@/lib/community/upload-image';
 import { Label } from '../ui/label';
 
 // IMPORT THÊM FieldValues và Path từ react-hook-form
@@ -24,6 +24,7 @@ const InputUploadSingleFile = <T extends FieldValues>({
   initialImageUrl, // (Tùy chọn) Có thể dùng để hiển thị ảnh mặc định nếu cần
 }: UploadImageProps<T>) => {
   const [loading, setLoading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
 
   return (
     <Controller
@@ -33,29 +34,22 @@ const InputUploadSingleFile = <T extends FieldValues>({
         const { value, onChange } = field;
         const error = fieldState.error;
 
+        // Tải thẳng lên dịch vụ ảnh từ trình duyệt; lỗi thì dự phòng qua server (lib/community/upload-image)
         const handleUpload = async (file: File) => {
-          const formData = new FormData();
-
-          formData.append('file', file);
-          formData.append('name', file.name);
-
+          setUploadError('');
           setLoading(true);
           try {
-            // Sửa URL này nếu API route của bạn có tên khác (ví dụ: /api/upload)
-            const res = await axios.post(`https://anhviafb.com/api/v1/image-upload`, formData);
-            console.log(res.data);
-            // Xử lý dựa theo cấu trúc json backend trả về
-            if (res.data && res.data.success && res.data.image_url) {
-              onChange(res.data.image_url); // Đẩy URL của TikTok CDN vào form
-            } else {
-              console.error('API Error:', res.data.message);
-              alert(res.data.message || 'Lỗi từ server khi upload ảnh.');
-            }
-          } catch (err: any) {
-            console.error('Upload failed:', err);
-            // Bắt lỗi HTTP 400, 500 từ Next.js Response
-            const errorMsg = err.response?.data?.message || 'Lỗi kết nối đến máy chủ upload.';
-            alert(errorMsg);
+            const { url } = await uploadImage(file);
+            onChange(url);
+          } catch (err) {
+            const code = err instanceof UploadError ? err.code : 'failed';
+            setUploadError(
+              code === 'bad_type'
+                ? 'Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF.'
+                : code === 'too_large'
+                  ? 'Ảnh vượt quá 10MB.'
+                  : 'Không tải lên được ảnh, vui lòng thử lại.',
+            );
           } finally {
             setLoading(false);
           }
@@ -66,11 +60,11 @@ const InputUploadSingleFile = <T extends FieldValues>({
         };
 
         return (
-          <div className="space-y-3 w-60">
+          <div className="w-full max-w-60 space-y-3">
             <Input
               type="file"
               id={`file-${name}`}
-              accept="image/*"
+              accept={IMAGE_ACCEPT}
               hidden
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -111,6 +105,7 @@ const InputUploadSingleFile = <T extends FieldValues>({
                   type="button"
                   size="icon"
                   variant="destructive"
+                  aria-label="Xoá ảnh"
                   className="absolute top-2 right-2 z-10 cursor-pointer shadow-md"
                   onClick={handleRemove}
                 >
@@ -126,8 +121,8 @@ const InputUploadSingleFile = <T extends FieldValues>({
               </div>
             )}
 
-            {error && (
-              <p className="text-sm font-medium text-red-500 mt-1">{error.message}</p>
+            {(uploadError || error) && (
+              <p role="alert" className="mt-1 text-sm font-medium text-red-500">{uploadError || error?.message}</p>
             )}
           </div>
         );

@@ -16,7 +16,7 @@ export function AccountNav({ showServices = false, showSeller = false }: { showS
     { href: '/account/posts', label: t('nav_posts'), icon: FileText },
     { href: '/account/bookings', label: t('nav_bookings'), icon: CalendarCheck },
     ...(showServices ? [{ href: '/account/services', label: t('nav_services'), icon: Building2 }] : []),
-    ...(showSeller ? [{ href: '/seller', label: 'Cửa hàng của tôi', icon: ShoppingBag }] : []),
+    ...(showSeller ? [{ href: '/seller', label: t('nav_my_shop'), icon: ShoppingBag }] : []),
     { href: '/account/saved', label: t('nav_saved'), icon: Heart },
     { href: '/account/rewards', label: t('nav_rewards'), icon: Gift },
     { href: '/account/reviews', label: t('nav_reviews'), icon: MessageSquareText },

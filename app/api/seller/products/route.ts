@@ -1,25 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { generateSlug } from '@/lib/slug';
-import { checkUser } from '@/lib/auth';
+import { createProduct, requireSellerShop, sellerErrorResponse } from '@/lib/seller/products';
 import { handleOptions, withCors } from '@/lib/cors';
-
-function slugify(text: string) {
-  return generateSlug(String(text ?? ''));
-}
-
-async function getSellerShop() {
-  const userId = await checkUser();
-  if (!userId) return null;
-
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: { role: true, shop: true }
-  });
-
-  if (!user || user.role?.name !== 'Seller' || !user.shop) return null;
-  return user.shop;
-}
 
 export async function OPTIONS(request: Request) {
   return handleOptions(request);
@@ -27,19 +9,16 @@ export async function OPTIONS(request: Request) {
 
 export async function GET(request: Request) {
   try {
-    const shop = await getSellerShop();
-    if (!shop) {
-      return NextResponse.json({ success: false, message: 'Unauthorized, or you do not have a shop yet.' }, { status: 403 });
-    }
+    const shop = await requireSellerShop();
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10));
     const skip = (page - 1) * limit;
 
     const [products, total] = await Promise.all([
       prisma.product.findMany({
-        where: { shop_id: shop.id },
+        where: { shop_id: shop.id, status: { not: 'deleted' } },
         include: {
           translations: true,
           unit: {
@@ -51,7 +30,7 @@ export async function GET(request: Request) {
         take: limit
       }),
       prisma.product.count({
-        where: { shop_id: shop.id }
+        where: { shop_id: shop.id, status: { not: 'deleted' } }
       })
     ]);
 
@@ -64,47 +43,18 @@ export async function GET(request: Request) {
     }), request);
 
   } catch (error) {
-    console.error('Error fetching seller products:', error);
-    return withCors(NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 }), request);
+    const { status, message } = sellerErrorResponse(error);
+    return withCors(NextResponse.json({ success: false, message }, { status }), request);
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const shop = await getSellerShop();
-    if (!shop) {
-      return withCors(NextResponse.json({ success: false, message: 'Unauthorized, or you do not have a shop yet.' }, { status: 403 }), request);
-    }
-
-    const body = await request.json();
-    const { price, image, list_image, status, is_featured, unit_id, translations } = body;
-
-    const product = await prisma.product.create({
-      data: {
-        shop_id: shop.id,
-        price: price || 0,
-        image: image || '',
-        list_image: list_image || [],
-        status: status || 'active',
-        is_featured: is_featured || false,
-        unit_id: unit_id || null,
-        translations: {
-          create: translations?.map((t: any) => ({
-            language_code: t.language_code,
-            name: t.name,
-            slug: slugify(t.name),
-            description: t.description
-          })) || []
-        }
-      },
-      include: {
-        translations: true
-      }
-    });
-
+    const shop = await requireSellerShop();
+    const product = await createProduct(shop.id, await request.json());
     return withCors(NextResponse.json({ success: true, message: 'Thêm sản phẩm thành công', data: product }), request);
   } catch (error) {
-    console.error('Error creating product:', error);
-    return withCors(NextResponse.json({ success: false, message: 'Lỗi hệ thống' }, { status: 500 }), request);
+    const { status, message } = sellerErrorResponse(error);
+    return withCors(NextResponse.json({ success: false, message }, { status }), request);
   }
 }

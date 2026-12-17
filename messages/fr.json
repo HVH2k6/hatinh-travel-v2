@@ -539,7 +539,8 @@
     "confirm_password": "Confirm new password",
     "change_password": "Change password",
     "password_changed": "Password changed.",
-    "wrong_password": "Current password is incorrect."
+    "wrong_password": "Current password is incorrect.",
+    "nav_my_shop": "Ma boutique"
   },
   "reviews": {
     "title": "Avis des voyageurs",
@@ -800,5 +801,11 @@
     "success_desc": "Votre demande a été envoyée à <b>{name}</b>. Le guide vous contactera rapidement pour confirmer !",
     "booking_code": "Votre code de réservation",
     "book_another": "Faire une autre réservation"
+  },
+  "market_cta": {
+    "manage": "Gérer ma boutique",
+    "manage_hint": "Ajoutez ou modifiez vos produits et mettez à jour le profil de votre boutique.",
+    "open": "Ouvrir une boutique",
+    "open_hint": "Vous vendez des spécialités de Hà Tĩnh ? Ouvrez gratuitement une boutique sur le Marché."
   }
 }

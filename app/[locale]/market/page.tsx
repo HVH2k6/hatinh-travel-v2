@@ -3,6 +3,7 @@ import { IGetShopsResponse } from '@/interface/IShop';
 import ShopsList from '@/models/market/market-data';
 import { getTranslations, getLocale } from 'next-intl/server';
 import { PageHeader } from '@/components/layout/page-header';
+import { MarketSellerCta } from '@/components/shop/market-seller-cta';
 import { EmptyState } from '@/components/layout/empty-state';
 
 import prisma from '@/lib/prisma';
@@ -105,6 +106,7 @@ export default async function MarketPage() {
     <>
       <PageHeader title={tn('market')} description={tp('market_desc')} crumbs={[{ label: tn('market') }]} />
       <div className='mx-auto max-w-[1200px] px-4 py-8 pb-20 sm:px-6'>
+        <MarketSellerCta />
         {response && response.success ? (
           <ShopsList response={response} />
         ) : (

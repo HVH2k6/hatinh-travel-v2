@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, Package, Settings, ShoppingBag, Store } from 'lucide-react';
+import { BarChart3, Package, Settings } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 
@@ -10,9 +10,7 @@ export function SellerNav() {
   const items = [
     { href: '/seller', label: 'Tổng quan', icon: BarChart3, exact: true },
     { href: '/seller/products', label: 'Sản phẩm', icon: Package },
-    { href: '/seller/orders', label: 'Đơn hàng', icon: ShoppingBag },
-    { href: '/seller/shop', label: 'Cửa hàng', icon: Store },
-    { href: '/seller/settings', label: 'Cài đặt', icon: Settings },
+    { href: '/seller/settings', label: 'Hồ sơ & cài đặt', icon: Settings },
   ];
 
   const isActive = (href: string, exact: boolean = false) => {

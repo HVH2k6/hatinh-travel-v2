@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { SingleImageField } from '@/components/seller/SingleImageField';
 
 interface SellerSettingsData {
   id: string;
@@ -87,6 +88,39 @@ export function SellerSettingsClient({ initialData }: { initialData: SellerSetti
       <form onSubmit={handleSubmit} className="space-y-6">
         {activeTab === 'info' && (
           <>
+            {/* Hồ sơ cửa hàng: tên, mô tả, logo, ảnh bìa (hiện ở trang Chợ) */}
+            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h3 className="mb-1 text-lg font-semibold text-slate-900">Hồ sơ cửa hàng</h3>
+              <p className="mb-4 text-sm text-slate-500">Hiển thị trên trang cửa hàng của bạn ở mục Chợ.</p>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="shop_name">Tên cửa hàng *</Label>
+                  <Input
+                    id="shop_name"
+                    value={formData.name}
+                    maxLength={120}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="shop_description">Giới thiệu</Label>
+                  <Textarea
+                    id="shop_description"
+                    rows={4}
+                    maxLength={2000}
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Cửa hàng bán gì, nguồn gốc sản phẩm, cam kết với khách…"
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-[auto_1fr]">
+                  <SingleImageField label="Logo" value={formData.logo_url} onChange={(url) => setFormData((f) => ({ ...f, logo_url: url }))} hint="Ảnh vuông" />
+                  <SingleImageField label="Ảnh bìa" aspect="wide" value={formData.cover_image_url} onChange={(url) => setFormData((f) => ({ ...f, cover_image_url: url }))} hint="Ảnh ngang, tỉ lệ khoảng 3:1" />
+                </div>
+              </div>
+            </div>
+
             {/* Basic Info */}
             <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
               <h3 className="mb-4 text-lg font-semibold text-slate-900">Thông tin liên hệ</h3>

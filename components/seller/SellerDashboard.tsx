@@ -40,27 +40,28 @@ interface DashboardData {
   recentOrders: any[];
 }
 
-export function SellerDashboard({ data }: { data: DashboardData }) {
-  const StatCard = ({ icon: Icon, label, value, change, color }: any) => (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-sm font-medium text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{value}</p>
-          {change && (
-            <p className="mt-2 flex items-center gap-1 text-sm text-emerald-600">
-              <ArrowUpRight className="size-4" />
-              {change}
-            </p>
-          )}
-        </div>
-        <div className={`rounded-xl p-3 ${color}`}>
-          <Icon className="size-6 text-white" />
-        </div>
+// Khai báo ngoài component để không bị tạo lại mỗi lần render
+const StatCard = ({ icon: Icon, label, value, change, color }: any) => (
+  <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="flex items-start justify-between">
+      <div>
+        <p className="text-sm font-medium text-slate-500">{label}</p>
+        <p className="mt-2 text-3xl font-bold text-slate-900">{value}</p>
+        {change && (
+          <p className="mt-2 flex items-center gap-1 text-sm text-emerald-600">
+            <ArrowUpRight className="size-4" />
+            {change}
+          </p>
+        )}
+      </div>
+      <div className={`rounded-xl p-3 ${color}`}>
+        <Icon className="size-6 text-white" />
       </div>
     </div>
-  );
+  </div>
+);
 
+export function SellerDashboard({ data }: { data: DashboardData }) {
   return (
     <div className="space-y-6">
       {/* Welcome */}
@@ -107,7 +108,7 @@ export function SellerDashboard({ data }: { data: DashboardData }) {
               <span className="font-semibold text-emerald-600">{data.products.active}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-600">Hết hàng</span>
+              <span className="text-sm text-slate-600">Tạm ẩn</span>
               <span className="font-semibold text-red-600">{data.products.outOfStock}</span>
             </div>
             <div className="flex items-center justify-between">
@@ -127,7 +128,7 @@ export function SellerDashboard({ data }: { data: DashboardData }) {
                 Thêm sản phẩm mới
               </Button>
             </Link>
-            <Link href="/seller/shop">
+            <Link href="/seller/products">
               <Button variant="outline" className="w-full justify-start">
                 <Star className="mr-2 size-4" />
                 Quản lý nổi bật

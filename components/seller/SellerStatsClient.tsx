@@ -42,22 +42,23 @@ interface SellerStatsClientProps {
   initialData: SellerStatsData;
 }
 
-export function SellerStatsClient({ initialData }: SellerStatsClientProps) {
-  const [data] = useState(initialData);
-
-  const StatCard = ({ icon: Icon, label, value, color }: { icon: any; label: string; value: string | number; color: string }) => (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex items-center gap-3">
-        <div className={`flex size-12 items-center justify-center rounded-xl ${color}`}>
-          <Icon className="size-6 text-white" />
-        </div>
-        <div>
-          <p className="text-sm text-slate-500">{label}</p>
-          <p className="text-2xl font-bold text-slate-900">{value}</p>
-        </div>
+// Khai báo ngoài component để không bị tạo lại mỗi lần render
+const StatCard = ({ icon: Icon, label, value, color }: { icon: any; label: string; value: string | number; color: string }) => (
+  <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="flex items-center gap-3">
+      <div className={`flex size-12 items-center justify-center rounded-xl ${color}`}>
+        <Icon className="size-6 text-white" />
+      </div>
+      <div>
+        <p className="text-sm text-slate-500">{label}</p>
+        <p className="text-2xl font-bold text-slate-900">{value}</p>
       </div>
     </div>
-  );
+  </div>
+);
+
+export function SellerStatsClient({ initialData }: SellerStatsClientProps) {
+  const [data] = useState(initialData);
 
   return (
     <div className="space-y-6">

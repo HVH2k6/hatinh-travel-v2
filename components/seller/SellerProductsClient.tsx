@@ -90,7 +90,7 @@ export function SellerProductsClient({ initialProducts }: { initialProducts: Pro
           <SelectContent>
             <SelectItem value="all">Tất cả</SelectItem>
             <SelectItem value="active">Đang bán</SelectItem>
-            <SelectItem value="inactive">Hết hàng</SelectItem>
+            <SelectItem value="inactive">Tạm ẩn</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -146,7 +146,7 @@ export function SellerProductsClient({ initialProducts }: { initialProducts: Pro
                             : 'bg-slate-100 text-slate-700'
                         }`}
                       >
-                        {product.status === 'active' ? 'Đang bán' : 'Hết hàng'}
+                        {product.status === 'active' ? 'Đang bán' : 'Tạm ẩn'}
                       </span>
                     </td>
                     <td className="px-6 py-4">

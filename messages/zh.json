@@ -562,7 +562,8 @@
     "nav_bookings": "预约与订单",
     "nav_partner": "合作伙伴申请",
     "nav_services": "我的服务",
-    "nav_rewards": "积分奖励"
+    "nav_rewards": "积分奖励",
+    "nav_my_shop": "我的店铺"
   },
   "reviews": {
     "title": "游客评价",
@@ -1248,6 +1249,8 @@
     "verified_edit_hint": "注意：修改类型、越南语名称、地址或电话需要重新认证。",
     "err_gallery_full": "最多 {max} 张照片。",
     "err_upload": "无法上传“{name}”。",
+    "err_bad_type": "{name}：仅支持 JPG、PNG、WEBP 或 GIF 图片。",
+    "err_too_large": "{name} 超过 10MB。",
     "err_name": "请输入越南语名称。",
     "err_phone": "电话号码无效。",
     "err_address": "请输入详细地址。",
@@ -1589,5 +1592,11 @@
     "title_placeholder": "标题（可选）",
     "view_replies": "{count, plural, other {查看 # 条回复}}",
     "you_and_others": "{count, plural, other {你和其他 # 人}}"
+  },
+  "market_cta": {
+    "manage": "管理我的店铺",
+    "manage_hint": "添加或编辑商品，更新店铺资料。",
+    "open": "开设店铺",
+    "open_hint": "销售河静特产？免费在市场开设店铺。"
   }
 }

@@ -35,7 +35,7 @@ export default async function SellerDashboardPage({ params }: { params: Promise<
       },
     }),
     prisma.product.aggregate({
-      where: { shop_id: shop.id },
+      where: { shop_id: shop.id, status: { not: 'deleted' } },
       _count: { id: true },
       _sum: { views: true },
     }).then(async (agg) => {

@@ -553,7 +553,8 @@
     "nav_bookings": "Bookings",
     "nav_partner": "Partner applications",
     "nav_services": "My services",
-    "nav_rewards": "Rewards"
+    "nav_rewards": "Rewards",
+    "nav_my_shop": "My shop"
   },
   "reviews": {
     "title": "Reviews",
@@ -1239,6 +1240,8 @@
     "verified_edit_hint": "Note: changing the type, Vietnamese name, address or phone number requires re-verification.",
     "err_gallery_full": "Up to {max} photos.",
     "err_upload": "Could not upload \"{name}\".",
+    "err_bad_type": "{name}: only JPG, PNG, WEBP or GIF images are supported.",
+    "err_too_large": "{name} is larger than 10MB.",
     "err_name": "Please enter the Vietnamese name.",
     "err_phone": "Invalid phone number.",
     "err_address": "Please enter the full address.",
@@ -1580,5 +1583,11 @@
     "title_placeholder": "Title (optional)",
     "view_replies": "{count, plural, one {View # reply} other {View # replies}}",
     "you_and_others": "{count, plural, one {You and # other} other {You and # others}}"
+  },
+  "market_cta": {
+    "manage": "Manage my shop",
+    "manage_hint": "Add or edit products and update your shop profile.",
+    "open": "Open a shop",
+    "open_hint": "Sell Hà Tĩnh specialties? Open a shop on the Market for free."
   }
 }

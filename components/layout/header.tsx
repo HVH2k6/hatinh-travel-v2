@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, Heart, HistoryIcon, LogOut, Menu, Search, UserRound } from 'lucide-react';
+import { ChevronDown, Heart, HistoryIcon, LogOut, Menu, Search, ShoppingBag, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Link, usePathname } from '@/i18n/navigation';
@@ -142,6 +142,14 @@ export function SiteHeader() {
                     {ta('nav_bookings')}
                   </Link>
                 </DropdownMenuItem>
+                {user.shop?.status === 'active' && (
+                  <DropdownMenuItem asChild className="cursor-pointer">
+                    <Link href="/seller" className="flex items-center gap-2">
+                      <ShoppingBag className="size-4" aria-hidden="true" />
+                      {ta('nav_my_shop')}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={logout} className="cursor-pointer text-red-600 focus:text-red-600">
                   <LogOut className="size-4" aria-hidden="true" />

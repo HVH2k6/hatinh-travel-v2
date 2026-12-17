@@ -539,7 +539,8 @@
     "confirm_password": "Confirm new password",
     "change_password": "Change password",
     "password_changed": "Password changed.",
-    "wrong_password": "Current password is incorrect."
+    "wrong_password": "Current password is incorrect.",
+    "nav_my_shop": "Mein Shop"
   },
   "reviews": {
     "title": "Bewertungen",
@@ -800,5 +801,11 @@
     "success_desc": "Ihre Anfrage wurde an <b>{name}</b> gesendet. Der Guide meldet sich schnellstmöglich zur Bestätigung!",
     "booking_code": "Ihr Buchungscode",
     "book_another": "Weitere Buchung"
+  },
+  "market_cta": {
+    "manage": "Meinen Shop verwalten",
+    "manage_hint": "Produkte hinzufügen oder bearbeiten und das Shop-Profil aktualisieren.",
+    "open": "Shop eröffnen",
+    "open_hint": "Sie verkaufen Spezialitäten aus Hà Tĩnh? Eröffnen Sie kostenlos einen Shop auf dem Markt."
   }
 }

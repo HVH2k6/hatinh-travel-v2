@@ -562,7 +562,8 @@
     "nav_bookings": "예약",
     "nav_partner": "파트너 신청",
     "nav_services": "내 서비스",
-    "nav_rewards": "포인트"
+    "nav_rewards": "포인트",
+    "nav_my_shop": "내 상점"
   },
   "reviews": {
     "title": "방문자 리뷰",
@@ -1248,6 +1249,8 @@
     "verified_edit_hint": "참고: 유형, 베트남어 이름, 주소, 전화번호를 변경하면 다시 인증받아야 합니다.",
     "err_gallery_full": "사진은 최대 {max}장입니다.",
     "err_upload": "\"{name}\"을(를) 업로드하지 못했습니다.",
+    "err_bad_type": "{name}: JPG, PNG, WEBP, GIF 이미지만 지원합니다.",
+    "err_too_large": "{name}이(가) 10MB를 초과합니다.",
     "err_name": "베트남어 이름을 입력하세요.",
     "err_phone": "전화번호가 올바르지 않습니다.",
     "err_address": "상세 주소를 입력하세요.",
@@ -1589,5 +1592,11 @@
     "title_placeholder": "제목 (선택)",
     "view_replies": "{count, plural, other {답글 #개 보기}}",
     "you_and_others": "{count, plural, other {회원님 외 #명}}"
+  },
+  "market_cta": {
+    "manage": "내 상점 관리",
+    "manage_hint": "상품을 추가·수정하고 상점 프로필을 업데이트하세요.",
+    "open": "상점 개설",
+    "open_hint": "하띤 특산품을 판매하시나요? 마켓에 무료로 상점을 개설하세요."
   }
 }
