@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
+import { isUuid } from '@/lib/favorites';
 import { checkAdmin } from '@/lib/auth';
 import { AccountError, createAccountAsAdmin } from '@/lib/account';
 
@@ -11,18 +13,37 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10));
     const skip = (page - 1) * limit;
+
+    // Bộ lọc: q (tên, email, SĐT), roleId, status=active|locked
+    const q = searchParams.get('q')?.trim().slice(0, 100);
+    const roleId = searchParams.get('roleId');
+    const status = searchParams.get('status');
+    const where: Prisma.UserWhereInput = {};
+    if (q) {
+      where.OR = [
+        { username: { contains: q, mode: 'insensitive' } },
+        { email: { contains: q, mode: 'insensitive' } },
+        { phoneNumber: { contains: q } },
+        ...(isUuid(q) ? [{ id: q }] : []),
+      ];
+    }
+    if (roleId === 'none') where.roleId = null;
+    else if (roleId && isUuid(roleId)) where.roleId = roleId;
+    if (status === 'active') where.status = true;
+    if (status === 'locked') where.status = false;
 
     const [users, total] = await Promise.all([
       prisma.user.findMany({
+        where,
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: { role: true }
       }),
-      prisma.user.count()
+      prisma.user.count({ where })
     ]);
 
     const usersWithoutPassword = users.map((u: any) => {
