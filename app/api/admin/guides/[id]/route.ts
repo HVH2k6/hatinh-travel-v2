@@ -3,7 +3,31 @@ import prisma from '@/lib/prisma';
 import { checkAdmin } from '@/lib/auth';
 import { isUuid } from '@/lib/favorites';
 import { createNotification } from '@/lib/notifications';
+import { z } from 'zod';
 import { badRequest, forbidden, notFound } from '@/lib/admin/phase7';
+
+const httpsUrl = z.string().trim().max(1000).refine((v) => v === '' || /^https:\/\/\S+$/.test(v), 'Link ảnh phải bắt đầu bằng https://');
+const tags = z.array(z.string().trim().min(1).max(60)).max(20);
+
+// Hồ sơ HDV admin được sửa. avatar_url rỗng = bỏ ảnh riêng, trang công khai dùng ảnh tài khoản.
+const profileSchema = z
+  .object({
+    avatar_url: httpsUrl,
+    full_name: z.string().trim().min(2, 'Tên quá ngắn').max(120),
+    phone: z.string().trim().min(6, 'Số điện thoại không hợp lệ').max(20),
+    email: z.union([z.literal(''), z.string().trim().email('Email không hợp lệ').max(200)]),
+    card_number: z.string().trim().max(50),
+    card_type: z.string().trim().max(50),
+    bio: z.string().trim().max(5000),
+    experience_years: z.coerce.number().int().min(0).max(80),
+    daily_rate: z.coerce.number().min(0).max(1e9),
+    half_day_rate: z.coerce.number().min(0).max(1e9),
+    languages: tags.min(1, 'Chọn ít nhất một ngôn ngữ'),
+    areas: tags,
+    specialties: tags,
+  })
+  .partial();
+
 
 interface Context {
   params: Promise<{ id: string }>;
@@ -71,7 +95,7 @@ export async function GET(_request: Request, context: Context) {
   }
 }
 
-// PATCH /api/admin/guides/[id] { is_active?, is_verified?, reason? }
+// PATCH /api/admin/guides/[id] { is_active?, is_verified?, reason?, ...trường hồ sơ (profileSchema) }
 export async function PATCH(request: Request, context: Context) {
   if (!(await checkAdmin())) return forbidden();
   try {
@@ -79,9 +103,17 @@ export async function PATCH(request: Request, context: Context) {
     if (!isUuid(id)) return notFound();
 
     const body = await request.json().catch(() => ({}));
-    const data: { is_active?: boolean; is_verified?: boolean } = {};
+    const data: Record<string, unknown> & { is_active?: boolean; is_verified?: boolean } = {};
     if (typeof body.is_active === 'boolean') data.is_active = body.is_active;
     if (typeof body.is_verified === 'boolean') data.is_verified = body.is_verified;
+
+    const profile = profileSchema.safeParse(body);
+    if (!profile.success) return badRequest(profile.error.issues[0]?.message || 'Dữ liệu không hợp lệ');
+    for (const [k, v] of Object.entries(profile.data)) {
+      if (v === undefined) continue;
+      // Trường tuỳ chọn để trống → lưu null
+      data[k] = v === '' && ['avatar_url', 'email', 'card_number', 'card_type', 'bio'].includes(k) ? null : v;
+    }
     if (Object.keys(data).length === 0) return badRequest('Không có thay đổi');
 
     const existing = await prisma.guide_Profile.findUnique({ where: { id } });

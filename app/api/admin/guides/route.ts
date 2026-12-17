@@ -46,6 +46,9 @@ export async function GET(request: Request) {
       slug: g.slug,
       full_name: g.full_name,
       avatar_url: g.avatar_url || g.user?.avatar || null,
+      // Ảnh riêng của hồ sơ (null = đang dùng ảnh tài khoản), để form sửa biết giá trị thật
+      profile_avatar_url: g.avatar_url,
+      account_avatar_url: g.user?.avatar || null,
       phone: g.phone,
       email: g.email,
       card_number: g.card_number,
